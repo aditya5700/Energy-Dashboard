@@ -1,10 +1,10 @@
-const express = require('express');
-const cors = require('cors');
-const energyRoutes = require('./routes/energy');
-const app = express();
-app.use(cors());
-app.use(express.json());
-app.use('/api/energy', energyRoutes);
+const config = require('./src/config');
+const { createApp } = require('./src/app');
 
-const PORT = 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+if (config.jwtSecret === 'dev-only-secret-change-me') {
+  console.warn('Using the default JWT secret. Set JWT_SECRET for anything beyond a local demo.');
+}
+
+createApp().listen(config.port, () => {
+  console.log(`Energy API v${config.version} listening on http://localhost:${config.port}`);
+});
