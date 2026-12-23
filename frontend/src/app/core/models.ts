@@ -2,7 +2,7 @@ export type Period = 'week' | 'month' | 'year';
 export type DataSource = 'live' | 'cache' | 'snapshot';
 
 export interface Site {
-  id: string;
+  id: number;
   name: string;
   city: string;
   kwp: number;
@@ -56,7 +56,7 @@ export interface EnergyAlert {
 }
 
 export interface AlertsResponse {
-  siteId: string;
+  siteId: number;
   thresholdKwh: number;
   daysChecked: number;
   count: number;
@@ -88,9 +88,17 @@ export type HealthState =
   | { status: 'unreachable'; checkedAt: Date }
   | { status: HealthResponse['status']; checkedAt: Date; detail: HealthResponse };
 
-export interface LoginResponse {
-  token: string;
-  user: { username: string; role: Role };
+/** Returned by login and refresh. The refresh token is NOT here: it lives in an httpOnly cookie the page cannot read. */
+export interface SessionResponse {
+  accessToken: string;
+  expiresIn: number;
+  user: SessionUser;
+}
+
+export interface SessionUser {
+  username: string;
+  role: Role;
+  tenant: { id: number; name: string };
 }
 
 export type Role = 'admin' | 'viewer';

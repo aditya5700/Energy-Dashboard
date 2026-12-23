@@ -14,7 +14,7 @@ import { HealthIndicatorComponent } from '../shared/health-indicator.component';
         <span class="logo" aria-hidden="true">⚡</span>
         <div>
           <strong>Energy Dashboard</strong>
-          <small>Solar monitoring</small>
+          <small>{{ auth.tenantName() }}</small>
         </div>
       </div>
       <nav aria-label="Main">

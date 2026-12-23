@@ -3,7 +3,7 @@
     <label for="site">Site</label>
     <select id="site" class="field" [(ngModel)]="siteId" (ngModelChange)="onSiteChange()">
       @for (s of sites(); track s.id) {
-        <option [value]="s.id">{{ s.name }} · {{ s.city }} ({{ s.kwp }} kWp)</option>
+        <option [ngValue]="s.id">{{ s.name }} · {{ s.city }} ({{ s.kwp }} kWp)</option>
       }
     </select>
   </div>

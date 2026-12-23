@@ -27,7 +27,7 @@ export class DashboardComponent implements OnInit {
   protected readonly years = [0, 1, 2].map((n) => String(new Date().getFullYear() - n));
 
   protected readonly sites = signal<Site[]>([]);
-  protected siteId = '';
+  protected siteId: number | null = null;
   protected period: Period = 'month';
   protected month = this.currentMonth;
   protected year = this.years[0];
@@ -77,7 +77,7 @@ export class DashboardComponent implements OnInit {
 
   /** Fetches the energy data for the current selection, then refreshes the alerts. Any request still in flight is cancelled first. */
   protected load(): void {
-    if (!this.siteId) return;
+    if (this.siteId === null) return;
     this.loading.set(true);
     this.error.set('');
     this.energySub?.unsubscribe(); // a newer choice replaces a request still in flight
@@ -97,7 +97,7 @@ export class DashboardComponent implements OnInit {
 
   /** Fetches high-consumption days for the current selection and threshold (also bound to the Refresh alerts button). */
   protected refreshAlerts(): void {
-    if (!this.siteId || !this.threshold || this.threshold <= 0) {
+    if (this.siteId === null || !this.threshold || this.threshold <= 0) {
       this.alertsError.set('Enter a threshold above 0 kWh per day.');
       return;
     }
