@@ -6,3 +6,8 @@ export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.isAuthenticated() ? true : inject(Router).createUrlTree(['/login']);
 };
+
+/** Hides admin-only pages from viewers. The API enforces the same rule, so this is only for a clean experience. */
+export const adminGuard: CanActivateFn = () => {
+  return inject(AuthService).isAdmin() ? true : inject(Router).createUrlTree(['/dashboard']);
+};

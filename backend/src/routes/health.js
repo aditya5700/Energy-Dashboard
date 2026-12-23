@@ -3,25 +3,30 @@ const config = require('../config');
 
 const PROBE_TTL_MS = 30 * 1000;
 
-module.exports = function healthRouter(provider) {
+module.exports = function healthRouter(provider, users) {
   const router = express.Router();
-  let probe = null; // { at, result } so the UI polling does not hammer the upstream API
+  let probe = null; // { at, weather, database } so UI polling does not hammer the upstream API
 
-  async function upstream() {
+  async function probes() {
     if (!probe || Date.now() - probe.at > PROBE_TTL_MS) {
-      probe = { at: Date.now(), result: await provider.ping() };
+      const [weather, database] = await Promise.all([provider.ping(), users.ping()]);
+      probe = { at: Date.now(), weather, database };
     }
-    return { ...probe.result, checkedAt: new Date(probe.at).toISOString() };
+    return probe;
   }
 
   // Liveness: is the process up? No dependencies, always cheap.
   router.get('/live', (_req, res) => res.json({ status: 'ok' }));
 
-  // Readiness: can we serve data? Reports upstream and fallback state.
+  // Readiness: can we serve data and sign people in?
+  //   ok       everything works
+  //   degraded something is down but the app still works (saved weather snapshot, or signed-in sessions without the database)
+  //   down     cannot serve data
   router.get('/', async (_req, res) => {
-    const [up, snapshot] = await Promise.all([upstream(), provider.snapshotInfo()]);
-    const canServe = up.ok || snapshot.available;
-    const status = up.ok ? 'ok' : canServe ? 'degraded' : 'down';
+    const [p, snapshot] = await Promise.all([probes(), provider.snapshotInfo()]);
+    const checkedAt = new Date(p.at).toISOString();
+    const canServe = p.weather.ok || snapshot.available;
+    const status = !canServe ? 'down' : p.weather.ok && p.database.ok ? 'ok' : 'degraded';
 
     res.status(canServe ? 200 : 503).json({
       status,
@@ -29,7 +34,8 @@ module.exports = function healthRouter(provider) {
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
       checks: {
-        weatherApi: { status: up.ok ? 'up' : 'down', latencyMs: up.latencyMs, checkedAt: up.checkedAt, error: up.error },
+        weatherApi: { status: p.weather.ok ? 'up' : 'down', latencyMs: p.weather.latencyMs, checkedAt, error: p.weather.error },
+        database: { status: p.database.ok ? 'up' : 'down', latencyMs: p.database.latencyMs, checkedAt, error: p.database.error },
         snapshot,
         lastDataSource: provider.state.lastSource,
       },

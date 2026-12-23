@@ -2,11 +2,13 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { ApiService } from './api.service';
+import { Role } from './models';
 
 const TOKEN_KEY = 'energy.token';
 const USER_KEY = 'energy.user';
+const ROLE_KEY = 'energy.role';
 
-/** Holds the session. The token lives in sessionStorage, so it is gone when the tab closes. */
+/** Holds the session. It lives in sessionStorage, so it is gone when the tab closes. The server still checks every request. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(ApiService);
@@ -14,7 +16,9 @@ export class AuthService {
 
   private readonly tokenSig = signal<string | null>(sessionStorage.getItem(TOKEN_KEY));
   readonly username = signal<string | null>(sessionStorage.getItem(USER_KEY));
+  readonly role = signal<Role | null>(sessionStorage.getItem(ROLE_KEY) as Role | null);
   readonly isAuthenticated = computed(() => this.tokenSig() !== null);
+  readonly isAdmin = computed(() => this.role() === 'admin');
 
   get token(): string | null {
     return this.tokenSig();
@@ -25,17 +29,19 @@ export class AuthService {
       tap((res) => {
         sessionStorage.setItem(TOKEN_KEY, res.token);
         sessionStorage.setItem(USER_KEY, res.user.username);
+        sessionStorage.setItem(ROLE_KEY, res.user.role);
         this.tokenSig.set(res.token);
         this.username.set(res.user.username);
+        this.role.set(res.user.role);
       }),
     );
   }
 
   logout(): void {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(USER_KEY);
+    [TOKEN_KEY, USER_KEY, ROLE_KEY].forEach((key) => sessionStorage.removeItem(key));
     this.tokenSig.set(null);
     this.username.set(null);
+    this.role.set(null);
     this.router.navigate(['/login']);
   }
 }

@@ -76,6 +76,7 @@ export interface HealthResponse {
   timestamp: string;
   checks: {
     weatherApi: { status: 'up' | 'down'; latencyMs: number; checkedAt: string; error?: string };
+    database: { status: 'up' | 'down'; latencyMs: number; checkedAt: string; error?: string };
     snapshot: { available: boolean; generatedAt?: string };
     lastDataSource: DataSource | null;
   };
@@ -89,5 +90,20 @@ export type HealthState =
 
 export interface LoginResponse {
   token: string;
-  user: { username: string; role: string };
+  user: { username: string; role: Role };
+}
+
+export type Role = 'admin' | 'viewer';
+
+export interface AppUser {
+  id: number;
+  username: string;
+  role: Role;
+  createdAt: string;
+}
+
+export interface NewUser {
+  username: string;
+  password: string;
+  role: Role;
 }

@@ -30,12 +30,14 @@ type Tone = 'ok' | 'warn' | 'bad' | 'idle';
               <dt>Uptime</dt><dd>{{ uptime(s.detail.uptimeSeconds) }}</dd>
               <dt>Weather service</dt>
               <dd>{{ s.detail.checks.weatherApi.status }} · {{ s.detail.checks.weatherApi.latencyMs }} ms</dd>
+              <dt>Database</dt>
+              <dd>{{ s.detail.checks.database.status }} · {{ s.detail.checks.database.latencyMs }} ms</dd>
               <dt>Offline snapshot</dt>
               <dd>{{ s.detail.checks.snapshot.available ? 'available' : 'missing' }}</dd>
               <dt>Last data source</dt><dd>{{ s.detail.checks.lastDataSource ?? 'none yet' }}</dd>
             </dl>
             @if (s.status === 'degraded') {
-              <p class="note">Weather service is unreachable, so data is served from the saved snapshot.</p>
+              <p class="note">Part of the system is down. Weather data may come from the saved snapshot, and sign-in or user changes may fail.</p>
             }
             <p class="muted">Checked {{ s.checkedAt | date: 'mediumTime' }} · refreshes every 30 s</p>
           }
@@ -80,7 +82,7 @@ export class HealthIndicatorComponent {
   protected readonly label = computed(() => {
     switch (this.health.state().status) {
       case 'ok': return 'All systems operational';
-      case 'degraded': return 'Degraded: using saved data';
+      case 'degraded': return 'Degraded';
       case 'down': return 'Data unavailable';
       case 'unreachable': return 'API unreachable';
       default: return 'Checking…';

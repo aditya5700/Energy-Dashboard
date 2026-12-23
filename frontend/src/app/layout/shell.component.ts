@@ -18,6 +18,9 @@ import { HealthIndicatorComponent } from '../shared/health-indicator.component';
       </div>
       <nav aria-label="Main">
         <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+        @if (auth.isAdmin()) {
+          <a routerLink="/users" routerLinkActive="active">Users</a>
+        }
         <button type="button" class="logout" (click)="auth.logout()">Log out</button>
       </nav>
     </aside>
@@ -25,7 +28,7 @@ import { HealthIndicatorComponent } from '../shared/health-indicator.component';
     <div class="main">
       <header class="topbar">
         <div>
-          <h1>Welcome, {{ auth.username() }}</h1>
+          <h1>Welcome, {{ auth.username() }} <span class="role">{{ auth.role() }}</span></h1>
           <p>Monitor generation, consumption and grid export per site.</p>
         </div>
         <app-health-indicator />
@@ -52,6 +55,7 @@ import { HealthIndicatorComponent } from '../shared/health-indicator.component';
       padding: 22px 28px 6px;
     }
     h1 { font-size: 22px; }
+    .role { font-size: 12px; font-weight: 600; text-transform: capitalize; background: #e8eefc; color: #1d4ed8; padding: 2px 9px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
     .topbar p { color: var(--muted); margin-top: 2px; }
     main { padding: 14px 28px 40px; }
     @media (max-width: 800px) {

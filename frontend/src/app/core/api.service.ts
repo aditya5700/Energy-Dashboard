@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AlertsResponse, EnergyResponse, HealthResponse, LoginResponse, PeriodQuery, Site } from './models';
+import { AlertsResponse, AppUser, EnergyResponse, HealthResponse, LoginResponse, NewUser, PeriodQuery, Site } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -13,6 +13,14 @@ export class ApiService {
 
   getHealth(): Observable<HealthResponse> {
     return this.http.get<HealthResponse>('/api/health');
+  }
+
+  getUsers(): Observable<AppUser[]> {
+    return this.http.get<AppUser[]>('/api/users');
+  }
+
+  createUser(user: NewUser): Observable<AppUser> {
+    return this.http.post<AppUser>('/api/users', user);
   }
 
   getSites(): Observable<Site[]> {

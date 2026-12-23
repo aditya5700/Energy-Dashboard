@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { adminGuard, authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   { path: 'login', title: 'Sign in', loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent) },
@@ -12,6 +12,12 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard',
         loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+      {
+        path: 'users',
+        title: 'Users',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/users/users.component').then((m) => m.UsersComponent),
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],

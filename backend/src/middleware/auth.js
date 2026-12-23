@@ -14,4 +14,10 @@ function requireAuth(req, _res, next) {
   }
 }
 
-module.exports = { requireAuth };
+/** Use after requireAuth. */
+const requireRole = (role) => (req, _res, next) => {
+  if (req.user?.role !== role) throw new HttpError(403, 'You do not have permission to do that');
+  next();
+};
+
+module.exports = { requireAuth, requireRole };

@@ -3,7 +3,7 @@
 An admin web app for monitoring solar generation, consumption and grid export per site.
 
 - **Frontend:** Angular 21 (standalone components, signals, RxJS), Chart.js
-- **Backend:** Node.js, Express 5, JWT auth
+- **Backend:** Node.js, Express 5, JWT auth, PostgreSQL (users and roles)
 - **Data:** generation is **modelled from real weather data** (Open-Meteo irradiance and temperature for each site's location). Consumption is a **synthetic load profile** (base load, weekend uplift, cooling load on hot days). There is no real meter data in this project, and the UI says so.
 
 ## Run it
@@ -11,20 +11,25 @@ An admin web app for monitoring solar generation, consumption and grid export pe
 Requires Node 20 or newer.
 
 ```bash
-# terminal 1: API on http://localhost:3000
+# terminal 1: PostgreSQL on localhost:5432 (no install, no admin rights; data in backend/.pgdata)
 cd backend
 npm install
+npm run db:local
+# or, if you have Docker: docker compose up -d   (from the project root)
+
+# terminal 2: API on http://localhost:3000 (creates the tables and the first admin on first start)
+cd backend
 npm start
 
-# terminal 2: UI on http://localhost:4200 (proxies /api to the backend)
+# terminal 3: UI on http://localhost:4200 (proxies /api to the backend)
 cd frontend
 npm install
 npm start
 ```
 
-Sign in with `admin` / `admin123` (demo credentials; override with `ADMIN_USER`, `ADMIN_PASSWORD`, `JWT_SECRET`).
+The first admin is created only when the users table is empty: `admin` / `admin123` unless you set `ADMIN_USER` and `ADMIN_PASSWORD`. Other settings: `DATABASE_URL`, `JWT_SECRET`, `PORT`. Admins add everyone else from the **Users** page.
 
-Tests: `cd backend && npm test` (26 tests, no network needed). Refresh the offline fallback data with `npm run snapshot`.
+Tests: `cd backend && npm test` (32 tests, no network or database needed). Refresh the offline fallback data with `npm run snapshot`.
 
 ## How it works
 
@@ -32,14 +37,16 @@ Tests: `cd backend && npm test` (26 tests, no network needed). Refresh the offli
 Angular UI ──/api──▶ Express API ──▶ weatherProvider ──▶ Open-Meteo (live)
                          │                  ├─ cache (30 min)
                          │                  └─ snapshot.json (offline fallback)
+                         ├─ userStore ──▶ PostgreSQL (users: scrypt-hashed passwords, roles)
                          └─ energyModel: generation, consumption, export, averages, min/max, alerts
 ```
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
-| `GET /api/health` | no | Readiness: upstream status and latency, snapshot, last data source. 200 when ok or degraded, 503 when it cannot serve data. |
+| `GET /api/health` | no | Readiness: weather service, database, snapshot, last data source. `ok`, `degraded` (200) or `down` (503). |
 | `GET /api/health/live` | no | Liveness only |
-| `POST /api/auth/login` | no | Returns a JWT (8 h) |
+| `POST /api/auth/login` | no | Returns a JWT (8 h) with the user's role |
+| `GET /api/users`, `POST /api/users` | admin | List users; add a user (username, password of 8+ characters, role `admin` or `viewer`) |
 | `GET /api/sites` | yes | Sites with capacity and default alert threshold |
 | `GET /api/sites/:id/energy?period=week\|month\|year&month=YYYY-MM&year=YYYY` | yes | Series, summary (averages, totals, daily min/max, self-consumption), data source |
 | `GET /api/alerts?siteId=&threshold=&period=` | yes | Days above the threshold, with severity |
@@ -63,7 +70,7 @@ Angular UI ──/api──▶ Express API ──▶ weatherProvider ──▶ O
 ## Known limits and next steps
 
 - No real meter or inverter data. Next: ingest inverter readings, validate them, store as a time series, aggregate to daily tables.
-- Single hard-coded admin user and an in-memory cache. Next: user store with hashed passwords, refresh tokens, per-user site access, Redis cache.
+- Users are in PostgreSQL, but sites are still defined in code and every user sees every site. Next: a sites table, per-user site access, user disable/delete and password change, refresh tokens, migrations with a proper tool, a Redis cache.
 - No frontend unit or E2E tests yet (the API has 26). Next: Playwright journeys for login, period switching and alerts.
 - Alerts are computed on request. Next: background job, notifications, per-site thresholds stored server-side, anomaly detection against each site's own baseline.
 - Forecasting generation from the weather forecast is a natural extension of the same provider.
@@ -75,7 +82,8 @@ Angular UI ──/api──▶ Express API ──▶ weatherProvider ──▶ O
 3. **Sign in** and show the month view: tiles, then the trend chart.
 4. **Daily min/max** card. Walk one number: pick the maximum generation day and explain the formula.
 5. **Year view.** Monthly bars show the seasonal shape (monsoon dip).
-6. **Change site.** Pune is a commercial load: larger array, larger load.
-7. **Alerts.** The current month may have none (mild winter load). Lower the threshold to 15 and press Refresh alerts, and the warning and critical days appear. Say that is the real behaviour.
-8. **Resilience.** Stop the backend: the pill turns red, "API unreachable". Start it again: it recovers within 30 seconds.
-9. **One design decision and limits** (see above), then open questions.
+6. **Users.** Open Users, add a viewer. Say: stored in PostgreSQL, password salted and hashed with scrypt, viewers cannot open this page and the API returns 403 even if they call it directly.
+7. **Change site.** Pune is a commercial load: larger array, larger load.
+8. **Alerts.** The current month may have none (mild winter load). Lower the threshold to 15 and press Refresh alerts, and the warning and critical days appear. Say that is the real behaviour.
+9. **Resilience.** Stop the backend: the pill turns red, "API unreachable". Start it again: it recovers within 30 seconds.
+10. **One design decision and limits** (see above), then open questions.

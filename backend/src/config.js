@@ -8,7 +8,9 @@ const num = (value, fallback) => {
 module.exports = {
   port: num(process.env.PORT, 3000),
   version: pkg.version,
-  // Demo credentials. Override with env vars; never reuse these anywhere real.
+  // PostgreSQL connection. 'npm run db:local' starts a matching local server.
+  databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/energy',
+  // The first admin, created only when the users table is empty. Override with env vars; never reuse these anywhere real.
   admin: {
     username: process.env.ADMIN_USER || 'admin',
     password: process.env.ADMIN_PASSWORD || 'admin123',
