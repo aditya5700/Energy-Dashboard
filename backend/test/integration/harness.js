@@ -75,7 +75,7 @@ async function seedTenant(stores, slug) {
   const sites = [];
   for (const n of [1, 2]) {
     sites.push(await stores.sites.create(tenant.id, {
-      name: `${slug} site ${n}`, city: 'Pune', latitude: 18.52, longitude: 73.86, kwp: 10, baseLoadKwh: 30, coolingKwhPerDegC: 1, alertThresholdKwh: 40,
+      name: `${slug} site ${n}`, city: 'Pune', latitude: 18.52, longitude: 73.86, kwp: 10, baseLoadKwh: 30, coolingKwhPerDegC: 1, alertThresholdKwh: 1000,
     }));
   }
   return { tenant, admin, viewer, sites, adminName: admin.username, viewerName: viewer.username };

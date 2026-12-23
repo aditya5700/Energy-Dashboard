@@ -1,14 +1,54 @@
-# Alternative to `npm run db:local` for machines with Docker: docker compose up -d
+# The whole stack: PostgreSQL + API + UI.   docker compose up --build   ->   http://localhost:8080
+# Not run on the author's laptop (Docker is not installed there); CI builds and smoke-tests it on every push.
 services:
   db:
     image: postgres:17
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: postgres   # local demo only; the database is not published to the host
       POSTGRES_DB: energy
-    ports:
-      - "5432:5432"
     volumes:
       - energy-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d energy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/energy
+      # Required in production mode. Replace with a long random value for anything real: openssl rand -hex 32
+      JWT_SECRET: ${JWT_SECRET:-local-compose-demo-secret-not-for-real-use-0123456789}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      COOKIE_SECURE: "false"        # this stack is plain HTTP on localhost; behind HTTPS leave it at the default (true)
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Background alert worker: same image as the API, different command. It checks every site against its
+  # threshold on a timer and stores alerts. An advisory lock in PostgreSQL stops two copies from overlapping.
+  worker:
+    build: ./backend
+    command: ["node", "worker.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/energy
+      JWT_SECRET: ${JWT_SECRET:-local-compose-demo-secret-not-for-real-use-0123456789}
+      ALERT_INTERVAL_MS: "300000"   # every 5 minutes here; the default is hourly
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
 volumes:
   energy-pgdata:

@@ -8,6 +8,13 @@ const num = (value, fallback) => {
 
 const production = process.env.NODE_ENV === 'production';
 
+const DEV_JWT_SECRET = 'dev-only-secret-change-me';
+
+// Refuse to start in production with the well-known development secret: anyone could forge tokens with it.
+if (production && (!process.env.JWT_SECRET || process.env.JWT_SECRET === DEV_JWT_SECRET)) {
+  throw new Error('JWT_SECRET must be set to a long random value when NODE_ENV=production');
+}
+
 module.exports = {
   port: num(process.env.PORT, 3000),
   version: pkg.version,
@@ -19,7 +26,7 @@ module.exports = {
     username: process.env.ADMIN_USER || 'admin',
     password: process.env.ADMIN_PASSWORD || 'admin123',
   },
-  jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
+  jwtSecret: process.env.JWT_SECRET || DEV_JWT_SECRET,
   // Access token: short-lived, kept in the browser's memory only. Refresh token: long-lived, httpOnly cookie, rotated on every use.
   accessTokenTtlSeconds: num(process.env.ACCESS_TOKEN_TTL_SECONDS, 15 * 60),
   refreshTtlMs: num(process.env.REFRESH_TTL_MS, 7 * 24 * 60 * 60 * 1000),
@@ -29,6 +36,8 @@ module.exports = {
   // Secure cookies need HTTPS. Browsers also accept them on localhost, but plain-HTTP setups can turn this off.
   cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : production,
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:4200,http://localhost:4300').split(','),
+  // How often the background worker checks every site against its threshold.
+  alertIntervalMs: num(process.env.ALERT_INTERVAL_MS, 60 * 60 * 1000),
   // Weather cache lifetime. Open-Meteo daily values for past days do not change.
   cacheTtlMs: num(process.env.CACHE_TTL_MS, 30 * 60 * 1000),
   // Share of nameplate output a real rooftop array delivers (inverter, wiring, soiling, temperature losses).

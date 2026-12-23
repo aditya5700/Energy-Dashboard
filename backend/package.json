@@ -10,6 +10,7 @@
     "test:unit": "node scripts/test.js --unit",
     "snapshot": "node scripts/snapshot.js",
     "db:local": "node scripts/local-db.js",
+    "worker": "node worker.js",
     "db:check": "node scripts/db-check.js",
     "seed:demo": "node scripts/seed-demo.js",
     "tenant:create": "node scripts/create-tenant.js"

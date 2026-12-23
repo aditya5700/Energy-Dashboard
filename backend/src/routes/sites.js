@@ -1,5 +1,6 @@
 const express = require('express');
 const { HttpError } = require('../lib/errors');
+const { requireRole } = require('../middleware/auth');
 const service = require('../services/energyService');
 
 /** Site data. app.js mounts this behind requireAuth. Every lookup is scoped to the caller's tenant. */
@@ -14,6 +15,20 @@ module.exports = function sitesRouter(provider, sites) {
     const site = await sites.findForTenant(req.user.tid, req.params.siteId);
     if (!site) throw new HttpError(404, 'Site not found');
     res.json(await service.getEnergy(provider, site, req.query));
+  });
+
+  /**
+   * PATCH /api/sites/:siteId (admin): change the site's alert threshold, { alertThresholdKwh }.
+   * Only the threshold is editable here; the body is never allowed to change the site's tenant or anything else.
+   */
+  router.patch('/:siteId', requireRole('admin'), async (req, res) => {
+    const value = Number(req.body?.alertThresholdKwh);
+    if (!Number.isFinite(value) || value <= 0 || value > 100000) {
+      throw new HttpError(400, 'alertThresholdKwh must be a positive number of kWh per day');
+    }
+    const site = await sites.updateThreshold(req.user.tid, req.params.siteId, value);
+    if (!site) throw new HttpError(404, 'Site not found');
+    res.json(service.publicSite(site));
   });
 
   return router;

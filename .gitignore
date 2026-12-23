@@ -10,3 +10,5 @@ backend/.pgdata/
 start-demo.cmd
 
 notes/
+
+.vscode/

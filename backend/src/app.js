@@ -26,7 +26,7 @@ function createApp({ stores, provider = createWeatherProvider(), logger = defaul
   app.use('/api/auth', require('./routes/auth')(session)); // public: it is how you get tokens
   app.use('/api/users', requireAuth, requireRole('admin'), require('./routes/users')(stores.users)); // tenant admins only
   app.use('/api/sites', requireAuth, require('./routes/sites')(provider, stores.sites)); // any signed-in user, own tenant
-  app.use('/api/alerts', requireAuth, require('./routes/alerts')(provider, stores.sites)); // any signed-in user, own tenant
+  app.use('/api/alerts', requireAuth, require('./routes/alerts')(provider, stores, logger)); // any signed-in user, own tenant
 
   app.use(notFound);
   app.use(createErrorHandler(logger));

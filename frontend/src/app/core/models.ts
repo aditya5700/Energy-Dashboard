@@ -115,3 +115,28 @@ export interface NewUser {
   password: string;
   role: Role;
 }
+
+/** A stored alert, raised by the background worker or "Run check now". */
+export interface AlertEvent {
+  id: number;
+  siteId: number;
+  siteName: string;
+  date: string;
+  consumptionKwh: number;
+  thresholdKwh: number;
+  excessKwh: number;
+  severity: 'warning' | 'critical';
+  createdAt: string;
+}
+
+export interface AlertEventsResponse {
+  unreadCount: number;
+  events: AlertEvent[];
+}
+
+export interface AlertRunSummary {
+  sites: number;
+  checked: number;
+  failed: number;
+  created: number;
+}

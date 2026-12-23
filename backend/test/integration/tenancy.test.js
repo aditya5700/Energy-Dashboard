@@ -72,5 +72,5 @@ test('migrations are idempotent', async () => {
   const { migrate } = require('../../src/db/migrate');
   await migrate(db.pool);
   const { rows } = await db.pool.query('SELECT count(*)::int AS n FROM schema_migrations');
-  assert.equal(rows[0].n, 3);
+  assert.equal(rows[0].n, 4);
 });

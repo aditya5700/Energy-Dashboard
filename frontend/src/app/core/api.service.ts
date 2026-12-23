@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AlertsResponse, AppUser, EnergyResponse, HealthResponse, NewUser, PeriodQuery, SessionResponse, Site } from './models';
+import { AlertEventsResponse, AlertRunSummary, AlertsResponse, AppUser, EnergyResponse, HealthResponse, NewUser, PeriodQuery, SessionResponse, Site } from './models';
 
 const CSRF_HEADER = { 'X-Requested-With': 'energy-dashboard' };
 
@@ -57,6 +57,26 @@ export class ApiService {
   getAlerts(siteId: number, thresholdKwh: number, query: PeriodQuery): Observable<AlertsResponse> {
     const params = this.periodParams(query).set('siteId', String(siteId)).set('threshold', thresholdKwh);
     return this.http.get<AlertsResponse>('/api/alerts', { params });
+  }
+
+  /** PATCH /api/sites/:id (admin): save the site's alert threshold. */
+  updateThreshold(siteId: number, alertThresholdKwh: number): Observable<Site> {
+    return this.http.patch<Site>(`/api/sites/${siteId}`, { alertThresholdKwh });
+  }
+
+  /** GET /api/alerts/events: stored alerts for the tenant, plus how many this user has not seen. */
+  getAlertEvents(): Observable<AlertEventsResponse> {
+    return this.http.get<AlertEventsResponse>('/api/alerts/events');
+  }
+
+  /** POST /api/alerts/events/seen: the user opened the alert panel. */
+  markAlertsSeen(): Observable<void> {
+    return this.http.post<void>('/api/alerts/events/seen', null);
+  }
+
+  /** POST /api/alerts/run (admin): run the alert check now for this tenant's sites. */
+  runAlertCheck(): Observable<AlertRunSummary> {
+    return this.http.post<AlertRunSummary>('/api/alerts/run', null);
   }
 
   /** Builds the query string. Only sends `month` for the month view and `year` for the year view. */

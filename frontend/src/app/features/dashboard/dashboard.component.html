@@ -117,6 +117,13 @@
         </button>
       </form>
 
+      @if (auth.isAdmin()) {
+        <p class="save-row">
+          <button type="button" class="btn secondary" (click)="saveThreshold()">Save as this site's alert level</button>
+        </p>
+        @if (thresholdMessage()) { <p class="sub" aria-live="polite">{{ thresholdMessage() }}</p> }
+      }
+
       @if (alertsError()) { <p class="error-text" role="alert">{{ alertsError() }}</p> }
 
       @if (alerts(); as a) {

@@ -114,6 +114,20 @@ function createStores(pool) {
       const { rows } = await q(`SELECT ${SITE_COLUMNS} FROM sites WHERE tenant_id = $1 AND id = $2`, [tenantId, id]);
       return rows[0] ? toSite(rows[0]) : null;
     },
+    /** Every site of every tenant. Only for the background worker, which runs outside any one user's request. */
+    async listAll() {
+      const { rows } = await q(`SELECT ${SITE_COLUMNS} FROM sites ORDER BY id`);
+      return rows.map(toSite);
+    },
+    /** Changes a site's alert threshold, only if the site belongs to this tenant. Returns the site, or null. */
+    async updateThreshold(tenantId, id, thresholdKwh) {
+      if (!/^\d{1,15}$/.test(String(id))) return null;
+      const { rows } = await q(
+        `UPDATE sites SET alert_threshold_kwh = $3 WHERE tenant_id = $1 AND id = $2 RETURNING ${SITE_COLUMNS}`,
+        [tenantId, id, thresholdKwh],
+      );
+      return rows[0] ? toSite(rows[0]) : null;
+    },
     /** How many sites a tenant has. */
     async countForTenant(tenantId) {
       const { rows } = await q('SELECT count(*)::int AS n FROM sites WHERE tenant_id = $1', [tenantId]);
@@ -173,6 +187,85 @@ function createStores(pool) {
     },
   };
 
+  // ---- alert events
+  const toEvent = (r) => ({
+    id: toId(r.id),
+    siteId: toId(r.site_id),
+    siteName: r.site_name,
+    date: r.event_date,
+    consumptionKwh: r.consumption_kwh,
+    thresholdKwh: r.threshold_kwh,
+    excessKwh: r.excess_kwh,
+    severity: r.severity,
+    createdAt: r.created_at,
+  });
+  const alertEvents = {
+    /**
+     * Records one alert, or refreshes it if that site and day already has one (same day, new numbers after a
+     * threshold change). Returns true if a NEW row was created. `xmax = 0` is how PostgreSQL tells an insert from an update here.
+     */
+    async upsert(tenantId, siteId, e) {
+      const { rows } = await q(
+        `INSERT INTO alert_events (tenant_id, site_id, event_date, consumption_kwh, threshold_kwh, excess_kwh, severity)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (site_id, event_date) DO UPDATE
+           SET consumption_kwh = EXCLUDED.consumption_kwh, threshold_kwh = EXCLUDED.threshold_kwh,
+               excess_kwh = EXCLUDED.excess_kwh, severity = EXCLUDED.severity
+         RETURNING (xmax = 0) AS inserted`,
+        [tenantId, siteId, e.date, e.consumptionKwh, e.thresholdKwh, e.excessKwh, e.severity],
+      );
+      return rows[0].inserted;
+    },
+    /** A tenant's newest alerts (by day), each with its site name. */
+    async listForTenant(tenantId, limit) {
+      const { rows } = await q(
+        `SELECT a.id, a.site_id, s.name AS site_name, to_char(a.event_date, 'YYYY-MM-DD') AS event_date,
+                a.consumption_kwh, a.threshold_kwh, a.excess_kwh, a.severity, a.created_at
+         FROM alert_events a JOIN sites s ON s.id = a.site_id
+         WHERE a.tenant_id = $1 ORDER BY a.event_date DESC, a.id DESC LIMIT $2`,
+        [tenantId, limit],
+      );
+      return rows.map(toEvent);
+    },
+    /** How many of the tenant's alerts the user has not seen yet (created after they last opened the panel). */
+    async countUnread(tenantId, userId) {
+      const { rows } = await q(
+        `SELECT count(*)::int AS n FROM alert_events a, users u
+         WHERE a.tenant_id = $1 AND u.id = $2 AND u.tenant_id = $1 AND (u.alerts_seen_at IS NULL OR a.created_at > u.alerts_seen_at)`,
+        [tenantId, userId],
+      );
+      return rows[0].n;
+    },
+    /** Marks everything as seen for this user, as of now. */
+    async markSeen(userId) {
+      await q('UPDATE users SET alerts_seen_at = now() WHERE id = $1', [userId]);
+    },
+  };
+
+  // ---- locks
+  const locks = {
+    /**
+     * Runs `fn` only if no other process holds this advisory lock. Returns { ran: false } when another worker is
+     * already running, so two copies of the worker never evaluate at the same time. The lock belongs to one
+     * database connection, so it is taken and released on the same dedicated client, and it is freed automatically
+     * if the process dies.
+     */
+    async runExclusive(key, fn) {
+      const client = await pool.connect();
+      try {
+        const { rows } = await client.query('SELECT pg_try_advisory_lock($1) AS got', [key]);
+        if (!rows[0].got) return { ran: false };
+        try {
+          return { ran: true, value: await fn() };
+        } finally {
+          await client.query('SELECT pg_advisory_unlock($1)', [key]);
+        }
+      } finally {
+        client.release();
+      }
+    },
+  };
+
   /** Runs SELECT 1 to see whether the database answers. Used by the health check; never throws. */
   async function ping() {
     const started = Date.now();
@@ -184,7 +277,7 @@ function createStores(pool) {
     }
   }
 
-  return { tenants, users, sites, refreshTokens, ping };
+  return { tenants, users, sites, refreshTokens, alertEvents, locks, ping };
 }
 
 module.exports = { createStores };
