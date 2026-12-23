@@ -66,7 +66,7 @@ cd backend  && npm test    # 33 tests, no network or database needed
 cd frontend && npm test    # 7 tests (route guards, auth interceptor)
 ```
 
-Refresh the offline weather snapshot with `cd backend && npm run snapshot`.
+Refresh the offline weather snapshot with `cd backend && npm run snapshot`. Inspect the database (version, tables, users) with `cd backend && npm run db:check`.
 
 ## Pages
 

@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "test": "node --test test/",
     "snapshot": "node scripts/snapshot.js",
-    "db:local": "node scripts/local-db.js"
+    "db:local": "node scripts/local-db.js",
+    "db:check": "node scripts/db-check.js"
   },
   "license": "ISC",
   "dependencies": {
