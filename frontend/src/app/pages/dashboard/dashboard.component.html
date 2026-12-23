@@ -1,0 +1,68 @@
+<main class="dashboard-main">
+  <header class="dashboard-header-row">
+    <div class="dashboard-header-block">
+      <div class="dashboard-welcome">Welcome</div>
+      <div class="dashboard-username">Naresh Kamble</div>
+    </div>
+    <div class="overview-card test">
+      <div class="overview-title">Monthly Overview (in kW)</div>
+      <div class="overview-row">
+        <div class="overview-label">Energy Generation</div>
+        <div class="overview-value">139.5</div>
+      </div>
+      <div class="overview-row">
+        <div class="overview-label">Energy Consumption</div>
+        <div class="overview-value">86.8</div>
+      </div>
+      <div class="overview-row">
+        <div class="overview-label">Export to Grid</div>
+        <div class="overview-value">52.7</div>
+      </div>
+    </div>
+  </header>
+  <div class="dashboard-main-flex">
+    <div class="dashboard-graph-col">
+      <div class="dashboard-title-dropdown">
+        <div class="dashboard-title">Solar Generation & Consumption</div>
+        <app-month-selection-dropdown
+          [value]="selectedPeriod"
+          (valueChange)="onPeriodChangeDropdown($event)"
+        ></app-month-selection-dropdown>
+      </div>
+      <div class="chart-container">
+        <canvas #energyChart id="energyChart" style="width:100%;max-width:700px;height:400px;"></canvas>
+      </div>
+      <aside class="dashboard-right-stats">
+        <div class="stat-box">
+          <div class="stat-title">Energy Generation</div>
+          <div class="stat-value">9574.40 kWh</div>
+          <div class="stat-sub">Daily:</div>
+          <div class="stat-minmax">Min <span>4.4</span> | Max <span>4.6</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Energy Consumption</div>
+          <div class="stat-value">5661.60 kWh</div>
+          <div class="stat-sub">Daily:</div>
+          <div class="stat-minmax">Min <span>2.7</span> | Max <span>2.9</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <section class="dashboard-cards">
+    <app-overview-cards
+      [period]="selectedPeriod"
+      [generation]="totalGeneration"
+      [consumption]="totalConsumption"
+      [alerts]="alerts"
+    ></app-overview-cards>
+  </section>
+  <section class="dashboard-section">
+    <app-graph-section [period]="selectedPeriod"></app-graph-section>
+  </section>
+  <section class="dashboard-stats">
+    <app-stats-cards [period]="selectedPeriod"></app-stats-cards>
+  </section>
+  <section class="dashboard-minmax">
+    <app-minmax-cards [period]="selectedPeriod"></app-minmax-cards>
+  </section>
+</main>

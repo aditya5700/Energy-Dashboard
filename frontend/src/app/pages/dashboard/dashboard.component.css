@@ -1,0 +1,237 @@
+/* Dashboard layout styles */
+.dashboard-main {
+  padding: 32px 40px;
+  min-height: 100vh;
+  background: #f7f8fa;
+}
+.dashboard-header {
+  font-weight: 700;
+  font-size: 2rem;
+  margin-bottom: 32px;
+}
+.dashboard-cards {
+  display: flex;
+  gap: 2%;
+  margin-bottom: 32px;
+}
+.dashboard-section {
+  margin: 32px 0;
+}
+.dashboard-stats {
+  display: flex;
+  gap: 2%;
+  margin-bottom: 32px;
+}
+.dashboard-minmax {
+  display: flex;
+  gap: 2%;
+  margin-top: 32px;
+}
+.dashboard-content-flex {
+  display: flex;
+  flex-direction: row;
+  gap: 40px;
+  margin-top: 32px;
+}
+.dashboard-main-col {
+  flex: 2 1 0;
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-title-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  position: relative;
+}
+.dashboard-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #222;
+  margin-right: 16px;
+}
+.dashboard-right-stats {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-left: 32px;
+}
+.stat-box {
+  background: #F7F7F7;
+  border-radius: 12px;
+  padding: 24px 20px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.stat-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #222;
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1E88E5;
+  margin-bottom: 8px;
+}
+.stat-sub {
+  font-size: 14px;
+  color: #888;
+  margin-bottom: 4px;
+}
+.stat-minmax {
+  font-size: 16px;
+  color: #222;
+}
+.stat-minmax span {
+  font-weight: 600;
+  color: #F4B400;
+}
+.dashboard-content-area {
+  flex: 1;
+  padding: 16px 24px;
+  margin-left: 260px;
+  min-height: calc(100vh - 100px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-width: calc(100vw - 260px);
+  box-sizing: border-box;
+}
+.chart-container {
+  position: relative;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  margin-bottom: 12px;
+  width: 100%;
+  max-width: 700px;
+  min-width: 320px;
+  height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+}
+canvas#energyChart {
+  width: 100% !important;
+  height: 280px !important;
+  max-width: 680px;
+  min-width: 280px;
+  display: block;
+}
+.dashboard-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+.dashboard-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dashboard-welcome {
+  font-size: 32px;
+  font-weight: 500;
+  font-family: 'Inter', 'Poppins', sans-serif;
+  color: #222;
+}
+.dashboard-username {
+  font-size: 40px;
+  font-weight: 700;
+  font-family: 'Inter', 'Poppins', sans-serif;
+  color: #000;
+}
+.overview-card {
+  background: #FFEBC4;
+  border-radius: 12px;
+  padding: 20px 32px;
+  min-width: 320px;
+  box-shadow: 0px 2px 8px rgba(244,180,0,0.08);
+  display: flex;
+}
+.dashboard-below-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 32px;
+  margin-top: 32px;
+}
+.dashboard-title-dropdown {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 200px;
+  width: 100%;
+}
+.month-dropdown-container {
+  margin-left: auto;
+  z-index: 20;
+}
+.dashboard-main-flex {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 40px;
+  margin-top: 32px;
+}
+.dashboard-graph-col {
+  flex: 2 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.dashboard-header-row {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 0;
+}
+.dashboard-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dashboard-app-layout {
+  margin-left: 260px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  .dashboard-main {
+    margin-left: 0;
+    padding: 16px;
+  }
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+  }
+  .dashboard-cards, .dashboard-stats, .dashboard-minmax {
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+@media (max-width: 1200px) {
+  .dashboard-content-area {
+    padding: 8px 4px;
+    max-width: 100vw;
+  }
+  .chart-container {
+    max-width: 100vw;
+    min-width: 0;
+    height: 220px;
+    padding: 4px 2px;
+  }
+  canvas#energyChart {
+    height: 160px !important;
+    max-width: 100vw;
+  }
+}

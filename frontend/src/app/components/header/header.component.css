@@ -1,0 +1,153 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 24px 32px 12px 32px;
+  background: #fff;
+  font-size: 26px;
+  font-weight: 600;
+  border-bottom: 1px solid #eee;
+  color: #222;
+  width: calc(100% - 260px);
+  box-sizing: border-box;
+  z-index: 10;
+  margin-left: 260px;
+  min-height: 100px;
+  position: fixed;
+  top: 0;
+  left: 260px;
+}
+
+.header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-left: 40px;
+  justify-content: center;
+}
+
+.welcome-title {
+  font-size: 32px;
+  font-weight: 500;
+  color: #000;
+  margin-bottom: 4px;
+}
+
+.user-name {
+  font-size: 40px;
+  font-weight: 700;
+  color: #000;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.dashboard-app-layout {
+  display: flex;
+  flex-direction: row;
+  min-height: 100vh;
+  margin-top: 100px;
+}
+
+.dashboard-content-area {
+  flex: 1;
+  padding: 16px 24px;
+  margin-left: 260px;
+  min-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+
+.overview-card {
+  background: #FFEBC4;
+  border-radius: 12px;
+  padding: 16px 20px 12px 20px;
+  min-width: 280px;
+  max-width: 340px;
+  box-shadow: 0px 2px 8px rgba(0,0,0,0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.overview-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #222;
+  text-align: center;
+}
+
+.overview-kpis {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 32px;
+}
+
+.kpi-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 70px;
+}
+
+.kpi-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #222;
+  margin-bottom: 2px;
+  text-align: center;
+}
+
+.kpi-value {
+  font-weight: 700;
+  color: #000;
+  font-size: 18px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px 12px 12px 12px;
+    margin-left: 0;
+  }
+  .header-right {
+    margin-top: 16px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .overview-card {
+    min-width: 0;
+    width: 100%;
+    padding: 16px 8px;
+  }
+  .overview-kpis {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .header {
+    padding: 16px 8px 8px 8px;
+    min-height: 80px;
+  }
+  .dashboard-content-area {
+    padding: 8px 4px;
+  }
+  .overview-card {
+    min-width: 180px;
+    max-width: 220px;
+    padding: 10px 8px 8px 8px;
+  }
+  .overview-kpis {
+    gap: 12px;
+  }
+}
