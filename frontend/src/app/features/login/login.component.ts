@@ -3,17 +3,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
-import { HealthIndicatorComponent } from '../../shared/health-indicator.component';
-import { HealthService } from '../../core/health.service';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, HealthIndicatorComponent],
+  imports: [FormsModule],
   template: `
-    <div class="health"><app-health-indicator /></div>
     <form class="card" (ngSubmit)="submit()" #f="ngForm" novalidate>
       <h1>Admin sign in</h1>
-      <p class="hint">Demo credentials: <code>admin</code> / <code>admin123</code></p>
 
       <label for="user">Username</label>
       <input id="user" class="field" name="username" [(ngModel)]="username" required autocomplete="username" />
@@ -30,12 +26,9 @@ import { HealthService } from '../../core/health.service';
     </form>
   `,
   styles: `
-    :host { min-height: 100vh; display: grid; place-items: center; padding: 24px; position: relative; }
-    .health { position: absolute; top: 20px; right: 24px; }
+    :host { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
     form { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 6px; padding: 28px; }
     h1 { font-size: 22px; }
-    .hint { color: var(--muted); margin-bottom: 10px; font-size: 13px; }
-    code { background: #eef1f6; padding: 1px 5px; border-radius: 4px; }
     label { font-weight: 600; font-size: 13px; margin-top: 8px; }
     .btn { margin-top: 16px; }
     .error { color: var(--crit); background: var(--crit-bg); padding: 8px 10px; border-radius: 8px; margin-top: 8px; font-size: 14px; }
@@ -45,9 +38,6 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
-  constructor() {
-    inject(HealthService).start();
-  }
 
   protected username = '';
   protected password = '';
