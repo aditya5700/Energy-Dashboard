@@ -13,12 +13,17 @@ const POLL_MS = 60_000;
   selector: 'app-alert-bell',
   imports: [DatePipe, DecimalPipe],
   template: `
-    <button type="button" class="bell" (click)="toggle()" [attr.aria-label]="'Alerts, ' + alerts.unread() + ' unread'"
+    <button type="button" class="bell" (click)="toggle()" [attr.aria-label]="'Alerts, ' + alerts.events().length + ' total, ' + alerts.unread() + ' unread'"
             aria-haspopup="dialog" [attr.aria-expanded]="open()">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" />
       </svg>
-      @if (alerts.unread() > 0) { <span class="badge">{{ alerts.unread() > 99 ? '99+' : alerts.unread() }}</span> }
+      <!-- Red: alerts you have not seen yet. Grey: all alerts are seen, the number is how many exist (the list holds the latest 50). -->
+      @if (alerts.unread() > 0) {
+        <span class="badge">{{ alerts.unread() > 99 ? '99+' : alerts.unread() }}</span>
+      } @else if (alerts.events().length > 0) {
+        <span class="badge seen">{{ alerts.events().length >= 50 ? '50+' : alerts.events().length }}</span>
+      }
     </button>
 
     @if (open()) {
@@ -65,6 +70,7 @@ const POLL_MS = 60_000;
     .bell { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; color: var(--text); }
     .bell:hover { background: #eef2f7; }
     .badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--crit); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
+    .badge.seen { background: #667085; }
     .backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, 0.35); z-index: 20; }
     .modal { position: fixed; z-index: 21; top: 8vh; left: 50%; transform: translateX(-50%); width: min(560px, 92vw); max-height: 80vh; overflow: auto; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }

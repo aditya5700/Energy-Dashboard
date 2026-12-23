@@ -140,7 +140,7 @@ Errors are JSON `{ "error": "..." }`: 400 bad input, 401 not signed in, 403 wron
 
 ### Background alerts
 
-`npm run worker` evaluates every site of every tenant (last 7 complete days) against its threshold, using the same rule as the on-screen alerts, and writes an `alert_events` row per site per day (`UNIQUE (site_id, event_date)`, so re-runs never duplicate; if the day is already recorded it is refreshed). One site failing is logged and skipped. A PostgreSQL advisory lock means a second worker, or an overlapping run, skips instead of double-processing. Each event keeps the threshold that was in force when it was raised, so history stays a true record. "Unread" is per user: an alert is unread if it was created after the user last opened the panel.
+`npm run worker` evaluates every site of every tenant (last 7 complete days) against its threshold, using the same rule as the on-screen alerts, and writes an `alert_events` row per site per day (`UNIQUE (site_id, event_date)`, so re-runs never duplicate; if the day is already recorded it is refreshed). One site failing is logged and skipped. A PostgreSQL advisory lock means a second worker, or an overlapping run, skips instead of double-processing. An event shows the numbers and threshold from the most recent check that flagged that day, and events are never deleted when a later check stops flagging a day (a "resolved" state is a next step). "Unread" is per user: an alert is unread if it was created after the user last opened the panel.
 
 ### Observability
 

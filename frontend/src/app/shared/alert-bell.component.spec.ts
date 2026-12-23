@@ -36,6 +36,8 @@ describe('AlertBellComponent', () => {
     const text = el.querySelector('[role="dialog"]')?.textContent ?? '';
     expect(text).toContain('Mumbai');
     expect(text).toContain('27.4 kWh against a 21 kWh threshold');
-    expect(el.querySelector('.badge')).toBeNull(); // cleared immediately, before the server answers
+    // The red unread badge turns into a grey total: the number stays visible after the alerts are seen.
+    expect(el.querySelector('.badge:not(.seen)')).toBeNull();
+    expect(el.querySelector('.badge.seen')?.textContent?.trim()).toBe('1');
   });
 });
