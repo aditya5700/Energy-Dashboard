@@ -42,6 +42,21 @@ npm start
 
 On first start the API creates the tables and, because the users table is empty, the first admin from `ADMIN_USER` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`, for local demos only). Admins add everyone else from the **Users** page.
 
+**Demo sign-in on this machine:** `aditya.yadav.2` / `admin123` (the first admin, renamed in the database). On a fresh database the defaults above apply instead. Change the password and set `JWT_SECRET` for anything beyond a local demo.
+
+### Roles
+
+| | Admin | Viewer |
+|---|---|---|
+| Sign in, see the dashboard, switch site and period | yes | yes |
+| See and edit the alert threshold, refresh alerts | yes | yes |
+| See the health pill | yes | yes |
+| Open the **Users** page, list and add users | yes | no (page hidden, API returns 403) |
+
+### What PostgreSQL stores
+
+One table, `users` (`backend/src/db/schema.sql`): `id`, `username` (unique, lowercase, 3–32 characters), `password_hash` (salted scrypt, never the password), `role` (`admin` or `viewer`) and `created_at`. Nothing else is stored in the database: energy figures are computed from weather on request, sites are defined in `backend/src/sites.js`, and sessions are stateless JWTs kept in the browser.
+
 Settings (environment variables): `DATABASE_URL`, `JWT_SECRET`, `PORT`, `ADMIN_USER`, `ADMIN_PASSWORD`, `CORS_ORIGINS`, `CACHE_TTL_MS`, `UPSTREAM_TIMEOUT_MS`. See `backend/src/config.js`.
 
 Tests:
