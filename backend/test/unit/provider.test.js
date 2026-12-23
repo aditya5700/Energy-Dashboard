@@ -1,10 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { createWeatherProvider } = require('../src/services/weatherProvider');
+const { createWeatherProvider } = require('../../src/services/weatherProvider');
 
-const site = { id: 'site-1', latitude: 19, longitude: 72 };
-const snapshotPath = path.join(__dirname, '../data/snapshot.json');
+const site = { latitude: 19.076, longitude: 72.8777 }; // Mumbai, present in the bundled snapshot
+const snapshotPath = path.join(__dirname, '../../data/snapshot.json');
 
 const okResponse = (dates) => ({
   ok: true,

@@ -3,7 +3,7 @@
     <label for="site">Site</label>
     <select id="site" class="field" [(ngModel)]="siteId" (ngModelChange)="onSiteChange()">
       @for (s of sites(); track s.id) {
-        <option [value]="s.id">{{ s.name }} · {{ s.city }} ({{ s.kwp }} kWp)</option>
+        <option [ngValue]="s.id">{{ s.name }} · {{ s.city }} ({{ s.kwp }} kWp)</option>
       }
     </select>
   </div>
@@ -116,6 +116,13 @@
           {{ alertsLoading() ? 'Checking…' : 'Refresh alerts' }}
         </button>
       </form>
+
+      @if (auth.isAdmin()) {
+        <p class="save-row">
+          <button type="button" class="btn secondary" (click)="saveThreshold()">Save as this site's alert level</button>
+        </p>
+        @if (thresholdMessage()) { <p class="sub" aria-live="polite">{{ thresholdMessage() }}</p> }
+      }
 
       @if (alertsError()) { <p class="error-text" role="alert">{{ alertsError() }}</p> }
 

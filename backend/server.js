@@ -1,34 +1,35 @@
 const config = require('./src/config');
+const { logger, errorFields } = require('./src/logger');
 const { createApp } = require('./src/app');
-const { createPool, waitForDatabase } = require('./src/db/pool');
-const { createUserStore } = require('./src/services/userStore');
-const { hashPassword } = require('./src/services/passwords');
+const { createPool, maskUrl } = require('./src/db/pool');
+const { migrateWithRetry } = require('./src/db/migrate');
+const { createStores } = require('./src/services/stores');
+const { bootstrap } = require('./src/bootstrap');
 
 /**
- * Starts the API: connect to PostgreSQL and create the tables, create the first admin if there are
- * no users yet, then start listening. If the database cannot be reached it exits with a clear message.
+ * Starts the API: connect to PostgreSQL, apply any pending migrations, make sure the first admin and demo
+ * sites exist, then start listening. If the database cannot be reached it exits with a clear message.
  */
 async function main() {
   if (config.jwtSecret === 'dev-only-secret-change-me') {
-    console.warn('Using the default JWT secret. Set JWT_SECRET for anything beyond a local demo.');
+    logger.warn('using the default JWT secret; set JWT_SECRET for anything beyond a local demo');
   }
 
-  const pool = createPool();
-  await waitForDatabase(pool);
-  const users = createUserStore(pool);
+  const pool = createPool(logger);
+  const applied = await migrateWithRetry(pool).catch((err) => {
+    throw new Error(`Cannot start: ${err.message || err.code} (database ${maskUrl(config.databaseUrl)})`);
+  });
+  if (applied.length) logger.info('applied migrations', { migrations: applied });
 
-  // First run: create the admin so there is someone who can sign in and add everyone else.
-  if ((await users.count()) === 0) {
-    await users.create({ username: config.admin.username, passwordHash: await hashPassword(config.admin.password), role: 'admin' });
-    console.log(`Created first admin "${config.admin.username}"`);
-  }
+  const stores = createStores(pool);
+  await bootstrap({ stores, logger });
 
-  createApp({ users }).listen(config.port, () => {
-    console.log(`Energy API v${config.version} listening on http://localhost:${config.port}`);
+  createApp({ stores, logger }).listen(config.port, () => {
+    logger.info('api listening', { port: config.port, version: config.version, url: `http://localhost:${config.port}` });
   });
 }
 
 main().catch((err) => {
-  console.error(err.message);
+  logger.error('startup failed', errorFields(err));
   process.exit(1);
 });

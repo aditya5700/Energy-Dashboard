@@ -1,4 +1,5 @@
 const { HttpError } = require('../lib/errors');
+const { errorFields } = require('../logger');
 
 // Error codes that mean "the database cannot be reached" (network errors and PostgreSQL connection/shutdown classes).
 const DB_UNAVAILABLE_CODES = new Set(['ECONNREFUSED', 'ETIMEDOUT', 'ENOTFOUND', '57P01', '57P03', '08000', '08001', '08006']);
@@ -13,21 +14,23 @@ function notFound(_req, _res, next) {
 }
 
 /**
- * The single place errors become responses (Express 5 forwards errors thrown inside async handlers here).
+ * Builds the single place errors become responses (Express 5 forwards errors thrown inside async handlers here).
  *  - database outage -> 503 with a friendly message
  *  - HttpError       -> its own status and message
- *  - anything else   -> 500 "Internal server error" (details are logged, never sent to the client)
+ *  - anything else   -> 500 "Internal server error" (details are logged with the request id, never sent to the client)
  */
-// eslint-disable-next-line no-unused-vars
-function errorHandler(err, _req, res, _next) {
-  if (isDatabaseDown(err)) {
-    return res.status(503).json({ error: 'The database is unavailable right now. Please try again shortly.' });
-  }
-  const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
-  if (status >= 500 && !(err instanceof HttpError)) console.error(err);
-  res.status(status).json({
-    error: status >= 500 && !(err instanceof HttpError) ? 'Internal server error' : err.message,
-  });
+function createErrorHandler(logger) {
+  // eslint-disable-next-line no-unused-vars
+  return function errorHandler(err, req, res, _next) {
+    if (isDatabaseDown(err)) {
+      logger.error('database unavailable', { id: req.id, ...errorFields(err) });
+      return res.status(503).json({ error: 'The database is unavailable right now. Please try again shortly.' });
+    }
+    const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+    const expected = err instanceof HttpError || status < 500;
+    if (!expected) logger.error('unhandled error', { id: req.id, ...errorFields(err) });
+    res.status(status).json({ error: expected ? err.message : 'Internal server error' });
+  };
 }
 
-module.exports = { notFound, errorHandler };
+module.exports = { notFound, createErrorHandler };

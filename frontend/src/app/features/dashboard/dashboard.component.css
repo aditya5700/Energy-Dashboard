@@ -58,3 +58,4 @@ td small { color: var(--muted); margin-left: 4px; }
 .critical .tag { color: var(--crit); }
 
 .footnote { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.save-row { margin: 0 0 8px; }

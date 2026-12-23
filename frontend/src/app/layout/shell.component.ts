@@ -2,19 +2,20 @@ import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { HealthService } from '../core/health.service';
+import { AlertBellComponent } from '../shared/alert-bell.component';
 import { HealthIndicatorComponent } from '../shared/health-indicator.component';
 
 /** The signed-in layout: sidebar, header with the health pill, and the page outlet. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, HealthIndicatorComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, HealthIndicatorComponent, AlertBellComponent],
   template: `
     <aside class="sidebar">
       <div class="brand">
         <span class="logo" aria-hidden="true">⚡</span>
         <div>
           <strong>Energy Dashboard</strong>
-          <small>Solar monitoring</small>
+          <small>{{ auth.tenantName() }}</small>
         </div>
       </div>
       <nav aria-label="Main">
@@ -32,7 +33,10 @@ import { HealthIndicatorComponent } from '../shared/health-indicator.component';
           <h1>Welcome, {{ auth.username() }} <span class="role">{{ auth.role() }}</span></h1>
           <p>Monitor generation, consumption and grid export per site.</p>
         </div>
-        <app-health-indicator />
+        <div class="actions">
+          <app-alert-bell />
+          <app-health-indicator />
+        </div>
       </header>
       <main><router-outlet /></main>
     </div>
@@ -57,6 +61,7 @@ import { HealthIndicatorComponent } from '../shared/health-indicator.component';
     }
     h1 { font-size: 22px; }
     .role { font-size: 12px; font-weight: 600; text-transform: capitalize; background: #e8eefc; color: #1d4ed8; padding: 2px 9px; border-radius: 999px; vertical-align: middle; margin-left: 6px; }
+    .actions { display: flex; align-items: center; gap: 10px; }
     .topbar p { color: var(--muted); margin-top: 2px; }
     main { padding: 14px 28px 40px; }
     @media (max-width: 800px) {
