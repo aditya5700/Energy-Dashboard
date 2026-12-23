@@ -1,5 +1,6 @@
 const pkg = require('../package.json');
 
+/** Reads a numeric setting from an environment variable, falling back when it is missing or not a number. */
 const num = (value, fallback) => {
   const n = Number(value);
   return value !== undefined && value !== '' && Number.isFinite(n) ? n : fallback;

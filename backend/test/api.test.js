@@ -178,3 +178,10 @@ test('admins can add and list users; viewers cannot', () =>
     // the new user can sign in with the password that was set
     assert.ok(await login(base, 'priya.s', 'long-enough-1'));
   }));
+
+test('liveness endpoint answers without touching any dependency', () =>
+  withServer(fakeProvider({ up: false }), async (base) => {
+    const res = await fetch(`${base}/api/health/live`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: 'ok' });
+  }, { up: false }));

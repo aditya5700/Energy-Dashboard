@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
+/** The public sign-in page. */
 @Component({
   selector: 'app-login',
   imports: [FormsModule],
@@ -44,6 +45,7 @@ export class LoginComponent {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
+  /** Sends the credentials; on success goes to the dashboard, on failure shows a specific message. */
   protected submit(): void {
     if (this.busy()) return;
     this.busy.set(true);

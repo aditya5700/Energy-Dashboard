@@ -10,6 +10,7 @@ const { addDays, today } = require('../src/lib/dates');
 const OUT = path.join(__dirname, '../data/snapshot.json');
 const START = '2025-01-01';
 
+// Entry point: fetch every site from Open-Meteo and write the snapshot file.
 (async () => {
   // Point the provider at a non-existent snapshot so we only ever write live data.
   const provider = createWeatherProvider({ snapshotPath: path.join(__dirname, 'missing.json') });

@@ -92,10 +92,12 @@ export class UsersComponent implements OnInit {
   protected password = '';
   protected role: Role = 'viewer';
 
+  /** Loads the current user list when the page opens. */
   ngOnInit(): void {
     this.refresh();
   }
 
+  /** Submits the form. On success shows a confirmation, clears the form and reloads the list; on failure shows the server's message (e.g. 'already taken'). */
   protected add(): void {
     if (this.busy()) return;
     this.busy.set(true);
@@ -116,6 +118,7 @@ export class UsersComponent implements OnInit {
     });
   }
 
+  /** Reloads the user list from the API. */
   private refresh(): void {
     this.api.getUsers().subscribe({
       next: (users) => {

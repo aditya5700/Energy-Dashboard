@@ -1,9 +1,13 @@
 const { isWeekend } = require('../lib/dates');
 const config = require('../config');
 
+/** Rounds to a fixed number of decimals and returns a number (not a string). */
 const round = (n, digits = 2) => Number(n.toFixed(digits));
 
-// Stable pseudo-random number in [0, 1) from a string, so the same site and date always give the same value.
+/**
+ * Stable pseudo-random number in [0, 1) from a string (FNV-1a hash).
+ * The same site and date always give the same value, so the demo data never changes between reloads.
+ */
 function hash01(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -34,18 +38,27 @@ function toEnergyDay(site, weather) {
     generationKwh: round(generation),
     consumptionKwh: round(consumption),
     exportKwh: round(Math.max(generation - consumption, 0)),
-    temperatureC: round(weather.tempC, 1),
   };
 }
 
+/** Sum of one numeric field across a list of days. */
 const sum = (days, key) => days.reduce((total, d) => total + d[key], 0);
 
+/**
+ * The day with the lowest or highest value of `key`, as { value, date }.
+ * `pick(a, b)` returns true when a should replace b (use < for minimum, > for maximum).
+ * Returns null for an empty list.
+ */
 function extreme(days, key, pick) {
   const best = days.reduce((acc, d) => (acc === null || pick(d[key], acc[key]) ? d : acc), null);
   return best ? { value: best[key], date: best.date } : null;
 }
 
-/** Averages, totals and daily minimum/maximum over a list of energy days. */
+/**
+ * Averages, totals, daily minimum/maximum and self-consumption over a list of energy days.
+ * Averages are per day: total divided by the number of days that have data.
+ * Self-consumption = share of generated energy used on site (min of generation and consumption each day).
+ */
 function summarize(days) {
   const n = days.length;
   const avg = (key) => (n ? round(sum(days, key) / n) : 0);
@@ -71,12 +84,11 @@ function summarize(days) {
       generationMin: extreme(days, 'generationKwh', (a, b) => a < b),
       generationMax: extreme(days, 'generationKwh', (a, b) => a > b),
     },
-    // Share of the generated energy the site used itself instead of exporting.
     selfConsumptionPct: totalGeneration > 0 ? round((selfUsed / totalGeneration) * 100, 1) : 0,
   };
 }
 
-/** Sums daily values into calendar months, used for the year view. */
+/** Sums daily values into calendar months. The year view charts these 12 points instead of 365. */
 function aggregateMonthly(days) {
   const months = new Map();
   for (const d of days) {
@@ -96,7 +108,7 @@ function aggregateMonthly(days) {
   }));
 }
 
-/** Days where consumption is above the threshold, newest first. Over 125% of the threshold is critical. */
+/** Days where consumption is above the threshold, newest first. Over 125% of the threshold is "critical". */
 function findAlerts(days, thresholdKwh) {
   return days
     .filter((d) => d.consumptionKwh > thresholdKwh)
@@ -110,7 +122,7 @@ function findAlerts(days, thresholdKwh) {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** The site's default alert level (kWh per day). */
+/** The site's default alert level (kWh per day), chosen near its 85th-percentile day. */
 const defaultThreshold = (site) => site.alertThresholdKwh;
 
-module.exports = { toEnergyDay, summarize, aggregateMonthly, findAlerts, defaultThreshold, hash01 };
+module.exports = { toEnergyDay, summarize, aggregateMonthly, findAlerts, defaultThreshold };

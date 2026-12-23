@@ -1,6 +1,10 @@
 import { Routes } from '@angular/router';
 import { adminGuard, authGuard } from './core/auth.guard';
 
+/**
+ * Pages: /login (public) and, behind the login guard, the shell layout with /dashboard and /users (admin only).
+ * Each page is lazy-loaded, so the browser downloads it only when it is first visited.
+ */
 export const routes: Routes = [
   { path: 'login', title: 'Sign in', loadComponent: () => import('./features/login/login.component').then((m) => m.LoginComponent) },
   {

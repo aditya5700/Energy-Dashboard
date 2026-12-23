@@ -3,10 +3,12 @@ const config = require('../config');
 
 const PROBE_TTL_MS = 30 * 1000;
 
+/** Health endpoints. Public (no login) so monitors and the login screen can use them. */
 module.exports = function healthRouter(provider, users) {
   const router = express.Router();
-  let probe = null; // { at, weather, database } so UI polling does not hammer the upstream API
+  let probe = null; // { at, weather, database }: remembered for 30 s so UI polling does not hammer Open-Meteo
 
+  /** Checks the weather service and the database in parallel, reusing a result younger than 30 seconds. */
   async function probes() {
     if (!probe || Date.now() - probe.at > PROBE_TTL_MS) {
       const [weather, database] = await Promise.all([provider.ping(), users.ping()]);
@@ -15,13 +17,15 @@ module.exports = function healthRouter(provider, users) {
     return probe;
   }
 
-  // Liveness: is the process up? No dependencies, always cheap.
+  /** GET /api/health/live: liveness only (is the process up?). No dependencies, so it is always cheap. For container orchestrators. */
   router.get('/live', (_req, res) => res.json({ status: 'ok' }));
 
-  // Readiness: can we serve data and sign people in?
-  //   ok       everything works
-  //   degraded something is down but the app still works (saved weather snapshot, or signed-in sessions without the database)
-  //   down     cannot serve data
+  /**
+   * GET /api/health: readiness (can we serve data and sign people in?).
+   *   ok       everything works
+   *   degraded something is down but the app still works (saved weather snapshot, or signed-in sessions without the database)
+   *   down     cannot serve data (HTTP 503)
+   */
   router.get('/', async (_req, res) => {
     const [p, snapshot] = await Promise.all([probes(), provider.snapshotInfo()]);
     const checkedAt = new Date(p.at).toISOString();

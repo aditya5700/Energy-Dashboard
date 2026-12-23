@@ -13,6 +13,7 @@ const pg = new EmbeddedPostgres({
   persistent: true,
 });
 
+// Entry point: create the data directory on first run, start Postgres, make sure the "energy" database exists.
 (async () => {
   if (!fs.existsSync(path.join(dataDir, 'PG_VERSION'))) await pg.initialise();
   await pg.start();
@@ -23,6 +24,7 @@ const pg = new EmbeddedPostgres({
   }
   console.log('PostgreSQL ready: postgres://postgres:postgres@localhost:5432/energy');
 
+  // Stop Postgres cleanly on Ctrl+C so the data directory is not left in a crashed state.
   const stop = async () => {
     await pg.stop();
     process.exit(0);

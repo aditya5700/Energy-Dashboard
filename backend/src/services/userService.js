@@ -4,7 +4,11 @@ const { hashPassword } = require('./passwords');
 const USERNAME = /^[a-z0-9._-]{3,32}$/;
 const ROLES = ['admin', 'viewer'];
 
-/** Validates the input, hashes the password, then stores the user. */
+/**
+ * Validates the input, hashes the password, then stores the user. Returns the user without the hash.
+ * Usernames are case-insensitive (stored lowercase). Throws 400 for bad input, 409 if the name is taken.
+ * The database repeats the username and role rules as CHECK constraints, as a second line of defence.
+ */
 async function createUser(store, input) {
   const { username, password, role } = input || {};
   if (typeof username !== 'string' || !USERNAME.test(username.toLowerCase())) {
@@ -17,4 +21,4 @@ async function createUser(store, input) {
   return store.create({ username, passwordHash: await hashPassword(password), role });
 }
 
-module.exports = { createUser, ROLES };
+module.exports = { createUser };

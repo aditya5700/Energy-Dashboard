@@ -4,6 +4,10 @@ const { createPool, waitForDatabase } = require('./src/db/pool');
 const { createUserStore } = require('./src/services/userStore');
 const { hashPassword } = require('./src/services/passwords');
 
+/**
+ * Starts the API: connect to PostgreSQL and create the tables, create the first admin if there are
+ * no users yet, then start listening. If the database cannot be reached it exits with a clear message.
+ */
 async function main() {
   if (config.jwtSecret === 'dev-only-secret-change-me') {
     console.warn('Using the default JWT secret. Set JWT_SECRET for anything beyond a local demo.');

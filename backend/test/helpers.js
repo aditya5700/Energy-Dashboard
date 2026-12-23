@@ -1,7 +1,8 @@
 const { HttpError } = require('../src/lib/errors');
 const { hashPassword } = require('../src/services/passwords');
 
-/** Same interface as the PostgreSQL user store, kept in memory so tests need no database. */
+
+/** Same method names as the PostgreSQL user store (src/services/userStore.js), kept in memory. `up: false` makes ping() report a database outage. */
 function createMemoryUsers({ up = true } = {}) {
   const rows = [];
   return {
@@ -35,4 +36,4 @@ async function seededUsers(options) {
   return users;
 }
 
-module.exports = { createMemoryUsers, seededUsers };
+module.exports = { seededUsers };

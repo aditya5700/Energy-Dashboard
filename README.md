@@ -1,10 +1,23 @@
 # Energy Dashboard
 
-An admin web app for monitoring solar generation, consumption and grid export per site.
+An admin web app for monitoring solar generation, consumption and grid export per site, with high-consumption alerts, user management and a live health indicator.
 
-- **Frontend:** Angular 21 (standalone components, signals, RxJS), Chart.js
-- **Backend:** Node.js, Express 5, JWT auth, PostgreSQL (users and roles)
-- **Data:** generation is **modelled from real weather data** (Open-Meteo irradiance and temperature for each site's location). Consumption is a **synthetic load profile** (base load, weekend uplift, cooling load on hot days). There is no real meter data in this project, and the UI says so.
+| Layer | Technology |
+|---|---|
+| Frontend | Angular 21 (standalone components, signals, RxJS), Chart.js |
+| Backend | Node.js, Express 5, JWT authentication |
+| Database | PostgreSQL (users, roles) |
+| External data | [Open-Meteo](https://open-meteo.com) weather API (free, no key) |
+
+## About the data
+
+There is no real meter data in this project, and the UI says so.
+
+- **Generation is modelled from real weather.** For each site's latitude and longitude, Open-Meteo gives the daily solar radiation. Generation = radiation (kWh/m²) × installed kWp × 0.75 performance ratio.
+- **Consumption is synthetic.** A base load per site, 10% higher on weekends, plus cooling load on days hotter than 24 °C, plus small stable noise (the same site and date always give the same number).
+- **Export** = the daily surplus: `max(generation − consumption, 0)`.
+- **Three demo sites**, all generic: a 7 kWp residential rooftop (Mumbai), a 20 kWp small commercial unit (Pune) and a 12 kWp agricultural pumping site (Jaipur). They are defined in `backend/src/sites.js`.
+- **Real seasonal shape.** Because generation follows real weather, the year view shows the actual monsoon dip (July generation is about half of April and May).
 
 ## Run it
 
@@ -17,7 +30,7 @@ npm install
 npm run db:local
 # or, if you have Docker: docker compose up -d   (from the project root)
 
-# terminal 2: API on http://localhost:3000 (creates the tables and the first admin on first start)
+# terminal 2: API on http://localhost:3000
 cd backend
 npm start
 
@@ -27,63 +40,100 @@ npm install
 npm start
 ```
 
-The first admin is created only when the users table is empty: `admin` / `admin123` unless you set `ADMIN_USER` and `ADMIN_PASSWORD`. Other settings: `DATABASE_URL`, `JWT_SECRET`, `PORT`. Admins add everyone else from the **Users** page.
+On first start the API creates the tables and, because the users table is empty, the first admin from `ADMIN_USER` / `ADMIN_PASSWORD` (defaults `admin` / `admin123`, for local demos only). Admins add everyone else from the **Users** page.
 
-Tests: `cd backend && npm test` (32 tests, no network or database needed). Refresh the offline fallback data with `npm run snapshot`.
+Settings (environment variables): `DATABASE_URL`, `JWT_SECRET`, `PORT`, `ADMIN_USER`, `ADMIN_PASSWORD`, `CORS_ORIGINS`, `CACHE_TTL_MS`, `UPSTREAM_TIMEOUT_MS`. See `backend/src/config.js`.
+
+Tests:
+
+```bash
+cd backend  && npm test    # 33 tests, no network or database needed
+cd frontend && npm test    # 7 tests (route guards, auth interceptor)
+```
+
+Refresh the offline weather snapshot with `cd backend && npm run snapshot`.
+
+## Pages
+
+| Page | Who | What it shows |
+|---|---|---|
+| `/login` | everyone | Sign in |
+| `/dashboard` | any signed-in user | Site, view (last 7 days, month, year), summary tiles (average consumption, generation, export, self-consumption), trend chart, daily min/max, high-consumption alerts with an editable threshold |
+| `/users` | admins only | List users, add a user (username, password, role) |
+
+The header on every signed-in page has a health pill driven by `/api/health` (green, amber or red, click for details).
 
 ## How it works
 
 ```
 Angular UI ──/api──▶ Express API ──▶ weatherProvider ──▶ Open-Meteo (live)
-                         │                  ├─ cache (30 min)
-                         │                  └─ snapshot.json (offline fallback)
+                         │                  ├─ in-memory cache (30 min)
+                         │                  └─ data/snapshot.json (offline fallback)
                          ├─ userStore ──▶ PostgreSQL (users: scrypt-hashed passwords, roles)
                          └─ energyModel: generation, consumption, export, averages, min/max, alerts
 ```
 
+### API
+
 | Endpoint | Auth | Purpose |
 |---|---|---|
-| `GET /api/health` | no | Readiness: weather service, database, snapshot, last data source. `ok`, `degraded` (200) or `down` (503). |
-| `GET /api/health/live` | no | Liveness only |
-| `POST /api/auth/login` | no | Returns a JWT (8 h) with the user's role |
-| `GET /api/users`, `POST /api/users` | admin | List users; add a user (username, password of 8+ characters, role `admin` or `viewer`) |
-| `GET /api/sites` | yes | Sites with capacity and default alert threshold |
-| `GET /api/sites/:id/energy?period=week\|month\|year&month=YYYY-MM&year=YYYY` | yes | Series, summary (averages, totals, daily min/max, self-consumption), data source |
-| `GET /api/alerts?siteId=&threshold=&period=` | yes | Days above the threshold, with severity |
+| `GET /api/health` | none | Readiness: weather service, database, snapshot, last data source. Status `ok`, `degraded` (HTTP 200) or `down` (503). |
+| `GET /api/health/live` | none | Liveness only: the process is up |
+| `POST /api/auth/login` | none | Returns a JWT (8 hours) carrying the user's role |
+| `GET /api/users` | admin | List users |
+| `POST /api/users` | admin | Add a user: username (3–32 chars), password (8–128 chars), role `admin` or `viewer` |
+| `GET /api/sites` | signed in | Sites with capacity and default alert threshold |
+| `GET /api/sites/:id/energy?period=week\|month\|year&month=YYYY-MM&year=YYYY` | signed in | Chart series, summary, covered date range, data source |
+| `GET /api/alerts?siteId=&threshold=&period=&month=&year=` | signed in | Days above the threshold, with severity |
 
-### The calculations (`backend/src/services/energyModel.js`)
+Errors are JSON `{ "error": "..." }`: 400 bad input, 401 not signed in, 403 wrong role, 404 unknown site, 409 username taken, 503 weather or database unavailable.
 
-- **Generation** = irradiance (kWh/m², from MJ/m² ÷ 3.6) × installed kWp × 0.75 performance ratio
-- **Consumption** = base load (× 1.1 on weekends) + cooling load per °C above 24 + small deterministic noise
-- **Export** = max(generation − consumption, 0), per day
-- **Averages** = sum ÷ number of days with data. **Min/max** = the lowest/highest single day, with its date.
-- **Alert** = a day with consumption above the threshold. Critical if more than 125% of it.
-- **Year view** is summed into 12 months for the chart; the summary is still computed from daily rows.
+### Calculations (`backend/src/services/energyModel.js`)
 
-### Design decisions worth knowing
+- **Average** = total ÷ number of days that have data. **Daily min/max** = the lowest and highest single day, with its date.
+- **Self-consumption** = share of generation used on site, summing `min(generation, consumption)` per day.
+- **Alert** = a day with consumption above the threshold. **Critical** if above 125% of it, otherwise **warning**.
+- **Year view** is summed into 12 months for the chart. The summary still comes from the daily rows.
 
-- **Partial periods are explicit.** Today's weather is incomplete, so a period ends at yesterday. The API returns both the requested range and the available range, and the UI says "data runs through 22 Dec".
-- **Data source is always visible** (live, cached or offline snapshot), and `/api/health` drives a status pill in the UI. If Open-Meteo is down the app degrades to the snapshot instead of failing.
-- **Weather provider is injectable**, so API tests run without the network.
-- **Daily netting overstates export.** Real export is measured per interval (15 min or hourly). Daily generation minus consumption hides the fact that evening load cannot use midday surplus.
+### Folder layout
+
+```
+backend/
+  server.js                  start-up: database, first admin, listen
+  src/app.js                 builds the Express app and mounts routes
+  src/config.js              settings from environment variables
+  src/sites.js               the three demo sites
+  src/routes/                health, auth, users, sites, alerts
+  src/middleware/            requireAuth / requireRole, error handling
+  src/services/              energyModel, energyService, weatherProvider, userStore, userService, passwords
+  src/lib/                   dates, date-range rules, HttpError
+  src/db/                    connection pool, schema.sql
+  data/snapshot.json         saved real weather for offline fallback
+  scripts/                   local-db.js (embedded Postgres), snapshot.js
+  test/                      backend tests
+frontend/src/app/
+  core/                      API client, auth session, guards, interceptor, health polling, types
+  layout/shell               sidebar and header
+  features/                  login, dashboard, users
+  shared/                    chart, health indicator
+```
+
+### Design decisions
+
+- **Partial periods are explicit.** Today's weather is incomplete, so a period ends at yesterday. The API returns both the requested range and the range covered, and the UI says "data runs through 22 Dec".
+- **The data source is always visible** (live, cached or offline snapshot). If Open-Meteo is unreachable the app falls back to the snapshot instead of failing.
+- **Health is split in two.** `/live` says the process is up. `/` says whether the app can do its job, and reports `degraded` when something is down but the app still works.
+- **Weather provider and user store are injected**, so API tests run with no network and no database.
+- **Passwords** use salted scrypt. Login takes the same time and returns the same message for an unknown user and a wrong password. The database also enforces username and role rules, so a bug in the API cannot write bad rows.
+- **Roles are enforced on the server.** The UI hides the Users page from viewers, but the API returns 403 regardless.
+- **Daily netting overstates export.** Real export is measured per interval. Daily generation minus consumption hides the fact that evening load cannot use midday surplus.
 
 ## Known limits and next steps
 
 - No real meter or inverter data. Next: ingest inverter readings, validate them, store as a time series, aggregate to daily tables.
-- Users are in PostgreSQL, but sites are still defined in code and every user sees every site. Next: a sites table, per-user site access, user disable/delete and password change, refresh tokens, migrations with a proper tool, a Redis cache.
-- No frontend unit or E2E tests yet (the API has 26). Next: Playwright journeys for login, period switching and alerts.
-- Alerts are computed on request. Next: background job, notifications, per-site thresholds stored server-side, anomaly detection against each site's own baseline.
+- Sites are defined in code and every user sees every site. Next: a sites table and per-user site access.
+- Users cannot be disabled, deleted or change their password. There are no refresh tokens, and the schema is applied by a single SQL file instead of a migration tool.
+- The cache is in memory, so it resets on restart. Next: Redis or a Postgres table.
+- Alerts are computed on request. Next: a background job, notifications, per-site thresholds stored server-side, anomaly detection against each site's own baseline.
+- Frontend tests cover the guards and interceptor only. Next: Playwright journeys for login, period switching and alerts.
 - Forecasting generation from the weather forecast is a natural extension of the same provider.
-
-## Demo script (about 8 minutes)
-
-1. **Context (30 s).** An admin tracks solar generation, consumption and export per site. Data is modelled from real weather; say that up front.
-2. **Health (30 s).** Point at the status pill, open it: API version, upstream latency, snapshot, last data source.
-3. **Sign in** and show the month view: tiles, then the trend chart.
-4. **Daily min/max** card. Walk one number: pick the maximum generation day and explain the formula.
-5. **Year view.** Monthly bars show the seasonal shape (monsoon dip).
-6. **Users.** Open Users, add a viewer. Say: stored in PostgreSQL, password salted and hashed with scrypt, viewers cannot open this page and the API returns 403 even if they call it directly.
-7. **Change site.** Pune is a commercial load: larger array, larger load.
-8. **Alerts.** The current month may have none (mild winter load). Lower the threshold to 15 and press Refresh alerts, and the warning and critical days appear. Say that is the real behaviour.
-9. **Resilience.** Stop the backend: the pill turns red, "API unreachable". Start it again: it recovers within 30 seconds.
-10. **One design decision and limits** (see above), then open questions.

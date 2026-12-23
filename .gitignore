@@ -8,3 +8,5 @@ dist/
 backend/.pgdata/
 
 start-demo.cmd
+
+notes/

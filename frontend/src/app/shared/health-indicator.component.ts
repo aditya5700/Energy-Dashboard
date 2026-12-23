@@ -69,6 +69,7 @@ export class HealthIndicatorComponent {
   protected readonly health = inject(HealthService);
   protected readonly open = signal(false);
 
+  /** Colour of the pill, derived from the health status. */
   protected readonly tone = computed<Tone>(() => {
     switch (this.health.state().status) {
       case 'ok': return 'ok';
@@ -79,6 +80,7 @@ export class HealthIndicatorComponent {
     }
   });
 
+  /** Text of the pill. */
   protected readonly label = computed(() => {
     switch (this.health.state().status) {
       case 'ok': return 'All systems operational';
@@ -89,6 +91,7 @@ export class HealthIndicatorComponent {
     }
   });
 
+  /** Seconds -> '45s', '12m' or '3h 5m'. */
   protected uptime(seconds: number): string {
     if (seconds < 60) return `${seconds}s`;
     if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;

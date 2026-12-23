@@ -1,14 +1,18 @@
 const { HttpError } = require('./errors');
 const { addDays, lastDayOfMonth, min } = require('./dates');
 
-const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
+const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/; // YYYY-MM
 const YEAR = /^\d{4}$/;
 const MIN_YEAR = 2015;
 
 /**
- * Turns the query (period, month, year) into a date range.
+ * Turns the request's (period, month, year) into a concrete date range.
+ *   week  = the 7 complete days ending yesterday
+ *   month = the chosen month (default: current month)
+ *   year  = the chosen year (default: current year)
  * The end is clamped to yesterday because today's weather is not complete yet.
- * `requested` keeps the full range the user asked for so the UI can say "data available through ...".
+ * `requested` keeps the full range asked for, so the UI can say "data runs through 22 Dec".
+ * Throws HttpError(400) for bad input.
  */
 function resolveRange(query, today) {
   const period = query.period || 'week';

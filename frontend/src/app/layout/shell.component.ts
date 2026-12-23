@@ -4,6 +4,7 @@ import { AuthService } from '../core/auth.service';
 import { HealthService } from '../core/health.service';
 import { HealthIndicatorComponent } from '../shared/health-indicator.component';
 
+/** The signed-in layout: sidebar, header with the health pill, and the page outlet. */
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, HealthIndicatorComponent],
@@ -70,6 +71,7 @@ export class ShellComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly health = inject(HealthService);
 
+  /** Starts health polling once the signed-in layout appears, so the header pill stays current. */
   ngOnInit(): void {
     this.health.start();
   }

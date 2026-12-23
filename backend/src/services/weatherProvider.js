@@ -5,11 +5,16 @@ const { addDays, today: todayIso, min } = require('../lib/dates');
 
 const ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+// Daily total solar radiation (MJ/m2) and mean temperature (C): all the model needs.
 const DAILY = 'shortwave_radiation_sum,temperature_2m_mean';
 // The archive endpoint lags by a few days; the forecast endpoint's "past days" covers the gap.
 const ARCHIVE_LAG_DAYS = 6;
 const SNAPSHOT_PATH = path.join(__dirname, '../../data/snapshot.json');
 
+/**
+ * Open-Meteo returns columns (one array per field). This turns them into one object per day
+ * and drops days where a value is missing (null).
+ */
 function toRows(json) {
   const d = json.daily;
   return d.time
@@ -19,22 +24,29 @@ function toRows(json) {
 
 /**
  * Daily weather for a site, from the best source available:
- *   live Open-Meteo call -> fresh cache -> stale cache -> bundled snapshot.
+ *   fresh cache -> live Open-Meteo call -> stale cache -> bundled snapshot file.
  * The source is returned so the UI can be honest about where the numbers came from.
+ * `fetchImpl`, `now` and `snapshotPath` are injectable so tests run without the network.
  */
 function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snapshotPath = SNAPSHOT_PATH } = {}) {
-  const cache = new Map();
-  const state = { lastSource: null, lastError: null, lastOkAt: null };
+  const cache = new Map(); // key "siteId|start|end" -> { rows, at }
+  const state = { lastSource: null }; // read by /api/health
   let snapshotPromise = null;
 
+  /** GET a URL and parse JSON, with a timeout so a slow upstream cannot hang the request. */
   async function getJson(url) {
     const res = await fetchImpl(url, { signal: AbortSignal.timeout(config.upstreamTimeoutMs) });
     if (!res.ok) throw new Error(`Open-Meteo responded ${res.status}`);
     return res.json();
   }
 
+  /** Query string shared by both Open-Meteo endpoints. */
   const query = (site) => `latitude=${site.latitude}&longitude=${site.longitude}&daily=${DAILY}&timezone=auto`;
 
+  /**
+   * Calls Open-Meteo for a date range. Older days come from the archive endpoint; the most recent
+   * days (inside the archive's lag) come from the forecast endpoint. The two results are joined.
+   */
   async function fetchLive(site, start, end) {
     const archiveEnd = addDays(todayIso(now()), -ARCHIVE_LAG_DAYS);
     const rows = [];
@@ -50,11 +62,13 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
     return rows;
   }
 
+  /** Reads data/snapshot.json once and remembers it. Resolves to null if the file is missing. */
   function loadSnapshot() {
     snapshotPromise ||= fs.readFile(snapshotPath, 'utf8').then(JSON.parse).catch(() => null);
     return snapshotPromise;
   }
 
+  /** Slices the saved snapshot to the requested range. Returns null if the site is not in it. */
   async function fromSnapshot(site, start, end) {
     const snap = await loadSnapshot();
     const rows = snap?.sites?.[site.id];
@@ -62,6 +76,10 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
     return { rows: rows.filter((r) => r.date >= start && r.date <= end), fetchedAt: snap.generatedAt };
   }
 
+  /**
+   * Main entry point. Returns { rows, source, fetchedAt } where source is 'live', 'cache' or 'snapshot'.
+   * Throws only if every source fails.
+   */
   async function getDaily(site, start, end) {
     const key = `${site.id}|${start}|${end}`;
     const hit = cache.get(key);
@@ -72,10 +90,9 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
     try {
       const rows = await fetchLive(site, start, end);
       cache.set(key, { rows, at: Date.now() });
-      Object.assign(state, { lastSource: 'live', lastError: null, lastOkAt: new Date().toISOString() });
+      state.lastSource = 'live';
       return { rows, source: 'live', fetchedAt: new Date().toISOString() };
     } catch (err) {
-      state.lastError = err.message;
       if (hit) {
         state.lastSource = 'cache';
         return { rows: hit.rows, source: 'cache', fetchedAt: new Date(hit.at).toISOString() };
@@ -89,7 +106,7 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
     }
   }
 
-  /** Lightweight upstream probe for the health check. Never throws. */
+  /** Lightweight upstream probe for the health check. Never throws; returns { ok, latencyMs, error? }. */
   async function ping() {
     const started = Date.now();
     try {
@@ -100,6 +117,7 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
     }
   }
 
+  /** Whether the offline snapshot file exists, and when it was made. Used by the health check. */
   async function snapshotInfo() {
     const snap = await loadSnapshot();
     return snap ? { available: true, generatedAt: snap.generatedAt } : { available: false };
@@ -108,4 +126,4 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
   return { getDaily, ping, snapshotInfo, state };
 }
 
-module.exports = { createWeatherProvider, SNAPSHOT_PATH };
+module.exports = { createWeatherProvider };

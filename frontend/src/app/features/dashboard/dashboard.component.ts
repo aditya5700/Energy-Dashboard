@@ -13,6 +13,7 @@ const SOURCE_LABEL: Record<DataSource, string> = {
   snapshot: 'Offline snapshot',
 };
 
+/** The main page: filters, summary tiles, trend chart, daily min/max and high-consumption alerts. */
 @Component({
   selector: 'app-dashboard',
   imports: [FormsModule, DatePipe, DecimalPipe, EnergyChartComponent],
@@ -53,6 +54,7 @@ export class DashboardComponent implements OnInit {
   private energySub?: Subscription;
   private alertsSub?: Subscription;
 
+  /** Loads the site list, selects the first site with its default threshold, then loads its data. */
   ngOnInit(): void {
     this.api.getSites().subscribe({
       next: (sites) => {
@@ -67,11 +69,13 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  /** A different site has its own default alert threshold, so reset it and reload. */
   protected onSiteChange(): void {
     this.threshold = this.sites().find((s) => s.id === this.siteId)?.defaultThresholdKwh ?? null;
     this.load();
   }
 
+  /** Fetches the energy data for the current selection, then refreshes the alerts. Any request still in flight is cancelled first. */
   protected load(): void {
     if (!this.siteId) return;
     this.loading.set(true);
@@ -91,6 +95,7 @@ export class DashboardComponent implements OnInit {
     this.refreshAlerts();
   }
 
+  /** Fetches high-consumption days for the current selection and threshold (also bound to the Refresh alerts button). */
   protected refreshAlerts(): void {
     if (!this.siteId || !this.threshold || this.threshold <= 0) {
       this.alertsError.set('Enter a threshold above 0 kWh per day.');
@@ -112,10 +117,12 @@ export class DashboardComponent implements OnInit {
     });
   }
 
+  /** The period selection in the shape the API service expects. */
   private query(): PeriodQuery {
     return { period: this.period, month: this.month, year: this.year };
   }
 
+  /** Turns an HTTP error into a message for the user (status 0 means the API did not answer). */
   private describe(err: HttpErrorResponse): string {
     if (err.status === 0) return 'Cannot reach the API. Check that the backend is running.';
     return err.error?.error ?? 'Something went wrong. Please try again.';

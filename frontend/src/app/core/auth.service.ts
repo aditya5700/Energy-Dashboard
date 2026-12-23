@@ -20,10 +20,12 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.tokenSig() !== null);
   readonly isAdmin = computed(() => this.role() === 'admin');
 
+  /** The current token, read by the HTTP interceptor to authorise requests. */
   get token(): string | null {
     return this.tokenSig();
   }
 
+  /** Signs in via the API and, on success, stores the token, username and role (in memory and sessionStorage). */
   login(username: string, password: string) {
     return this.api.login(username, password).pipe(
       tap((res) => {
@@ -37,6 +39,7 @@ export class AuthService {
     );
   }
 
+  /** Clears the session everywhere and returns to the login page. */
   logout(): void {
     [TOKEN_KEY, USER_KEY, ROLE_KEY].forEach((key) => sessionStorage.removeItem(key));
     this.tokenSig.set(null);

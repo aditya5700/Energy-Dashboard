@@ -19,8 +19,13 @@ export class EnergyChartComponent implements OnDestroy {
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private chart?: Chart;
 
+  /** Text for screen readers, since a canvas has no readable content. */
   protected ariaLabel = () => `Line chart of consumption, generation and export by ${this.granularity()}.`;
 
+  /**
+   * The effect re-runs whenever `series` or `granularity` change. The first run creates the chart;
+   * later runs swap the data in place and call update(), so the chart animates instead of being rebuilt.
+   */
   constructor() {
     effect(() => {
       const series = this.series();
@@ -63,10 +68,12 @@ export class EnergyChartComponent implements OnDestroy {
     });
   }
 
+  /** Releases the canvas when the component is removed (avoids Chart.js's 'canvas already in use' error). */
   ngOnDestroy(): void {
     this.chart?.destroy();
   }
 
+  /** X-axis label: 'Mar' for monthly points, '5 Mar' for daily ones. */
   private label(date: string, monthly: boolean): string {
     const d = new Date(`${date}T00:00:00`);
     return monthly
