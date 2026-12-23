@@ -12,6 +12,12 @@ const ARCHIVE_LAG_DAYS = 6;
 const SNAPSHOT_PATH = path.join(__dirname, '../../data/snapshot.json');
 
 /**
+ * Weather depends only on where a site is, not on who owns it, so the cache and the snapshot are keyed by
+ * location (rounded to ~100 m). Two tenants with the same location share one fetch. Weather is public data, so this is safe.
+ */
+const locationKey = (site) => `${site.latitude.toFixed(3)},${site.longitude.toFixed(3)}`;
+
+/**
  * Open-Meteo returns columns (one array per field). This turns them into one object per day
  * and drops days where a value is missing (null).
  */
@@ -29,7 +35,7 @@ function toRows(json) {
  * `fetchImpl`, `now` and `snapshotPath` are injectable so tests run without the network.
  */
 function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snapshotPath = SNAPSHOT_PATH } = {}) {
-  const cache = new Map(); // key "siteId|start|end" -> { rows, at }
+  const cache = new Map(); // key "location|start|end" -> { rows, at }
   const state = { lastSource: null }; // read by /api/health
   let snapshotPromise = null;
 
@@ -68,10 +74,10 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
     return snapshotPromise;
   }
 
-  /** Slices the saved snapshot to the requested range. Returns null if the site is not in it. */
+  /** Slices the saved snapshot to the requested range. Returns null if the site's location is not in it. */
   async function fromSnapshot(site, start, end) {
     const snap = await loadSnapshot();
-    const rows = snap?.sites?.[site.id];
+    const rows = snap?.locations?.[locationKey(site)];
     if (!rows) return null;
     return { rows: rows.filter((r) => r.date >= start && r.date <= end), fetchedAt: snap.generatedAt };
   }
@@ -81,7 +87,7 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
    * Throws only if every source fails.
    */
   async function getDaily(site, start, end) {
-    const key = `${site.id}|${start}|${end}`;
+    const key = `${locationKey(site)}|${start}|${end}`;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < config.cacheTtlMs) {
       return { rows: hit.rows, source: 'cache', fetchedAt: new Date(hit.at).toISOString() };
@@ -126,4 +132,4 @@ function createWeatherProvider({ fetchImpl = fetch, now = () => new Date(), snap
   return { getDaily, ping, snapshotInfo, state };
 }
 
-module.exports = { createWeatherProvider };
+module.exports = { createWeatherProvider, locationKey };

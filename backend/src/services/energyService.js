@@ -1,17 +1,9 @@
 const { HttpError } = require('../lib/errors');
 const { resolveRange } = require('../lib/range');
 const { today } = require('../lib/dates');
-const sites = require('../sites');
 const model = require('./energyModel');
 
-/** Looks up a site by id. Throws 404 for an unknown id. */
-function findSite(id) {
-  const site = sites.find((s) => s.id === id);
-  if (!site) throw new HttpError(404, `Unknown site "${id}"`);
-  return site;
-}
-
-/** The fields of a site that are safe and useful to send to the browser (no coordinates or model internals). */
+/** The fields of a site that are safe and useful to send to the browser (no coordinates, tenant id or model internals). */
 const publicSite = (site) => ({
   id: site.id,
   name: site.name,
@@ -23,6 +15,7 @@ const publicSite = (site) => ({
 /**
  * Shared by the energy and alerts endpoints: resolve the date range, get real weather for it,
  * and convert each weather day into an energy day. Fails with 503 if no source can supply data.
+ * The site passed in has already been checked to belong to the caller's tenant.
  */
 async function loadDays(provider, site, query, now = new Date()) {
   const range = resolveRange(query, today(now));
@@ -41,8 +34,7 @@ async function loadDays(provider, site, query, now = new Date()) {
  * (averages, totals, min/max, self-consumption), the range actually covered, and where the data came from.
  * The year view is returned as 12 monthly points; the summary is still computed from the daily rows.
  */
-async function getEnergy(provider, siteId, query, now) {
-  const site = findSite(siteId);
+async function getEnergy(provider, site, query, now) {
   const { range, days, source, fetchedAt } = await loadDays(provider, site, query, now);
   const granularity = range.period === 'year' ? 'month' : 'day';
 
@@ -68,8 +60,7 @@ async function getEnergy(provider, siteId, query, now) {
  * High-consumption days for a site and period. The threshold comes from the request,
  * or falls back to the site's default. Rejects non-numeric or non-positive thresholds with 400.
  */
-async function getAlerts(provider, siteId, query, now) {
-  const site = findSite(siteId);
+async function getAlerts(provider, site, query, now) {
   const raw = query.threshold ?? model.defaultThreshold(site);
   const threshold = Number(raw);
   if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 100000) {
@@ -88,4 +79,4 @@ async function getAlerts(provider, siteId, query, now) {
   };
 }
 
-module.exports = { sites: () => sites.map(publicSite), getEnergy, getAlerts };
+module.exports = { publicSite, getEnergy, getAlerts };

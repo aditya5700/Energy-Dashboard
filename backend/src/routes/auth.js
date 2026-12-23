@@ -1,32 +1,42 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
+const { requireCsrfHeader } = require('../middleware/csrf');
+const { readCookie, setRefreshCookie, clearRefreshCookie } = require('../lib/cookies');
 const config = require('../config');
-const { HttpError } = require('../lib/errors');
-const { hashPassword, verifyPassword } = require('../services/passwords');
 
-// Verified against when the username does not exist, so a missing user costs the same time as a
-// wrong password (otherwise response time would reveal which usernames exist).
-const dummyHash = hashPassword('not-a-real-password');
-
-/** POST /api/auth/login. `users` is the user store (PostgreSQL in production, in memory in tests). */
-module.exports = function authRouter(users) {
+/**
+ * Session endpoints. The access token is returned in the JSON body (the app keeps it in memory);
+ * the refresh token travels only in an httpOnly cookie, so page scripts never see it.
+ */
+module.exports = function authRouter(session) {
   const router = express.Router();
 
-  /**
-   * Checks the username and password and returns a signed JWT that carries the role.
-   * A wrong username and a wrong password return the same 401 message.
-   */
+  /** Sends the new access token and sets the rotated refresh cookie. */
+  const respond = (res, result) => {
+    setRefreshCookie(res, result.refreshToken);
+    res.json({ accessToken: result.accessToken, expiresIn: result.expiresIn, user: result.user });
+  };
+
+  /** POST /api/auth/login: { username, password } -> access token, user and tenant, plus the refresh cookie. */
   router.post('/login', async (req, res) => {
     const { username, password } = req.body || {};
-    if (typeof username !== 'string' || typeof password !== 'string') {
-      throw new HttpError(400, 'username and password are required');
-    }
-    const user = await users.findByUsername(username);
-    const valid = await verifyPassword(password, user ? user.passwordHash : await dummyHash);
-    if (!user || !valid) throw new HttpError(401, 'Invalid username or password');
+    respond(res, await session.login(username, password));
+  });
 
-    const token = jwt.sign({ sub: user.username, role: user.role }, config.jwtSecret, { expiresIn: config.tokenTtl });
-    res.json({ token, user: { username: user.username, role: user.role }, expiresIn: config.tokenTtl });
+  /** POST /api/auth/refresh: uses the refresh cookie. Also how the app restores a session after a page reload. */
+  router.post('/refresh', requireCsrfHeader, async (req, res) => {
+    try {
+      respond(res, await session.refresh(readCookie(req, config.refreshCookieName)));
+    } catch (err) {
+      if (err.status === 401) clearRefreshCookie(res); // a dead cookie is useless, remove it
+      throw err;
+    }
+  });
+
+  /** POST /api/auth/logout: revokes the session on the server and clears the cookie. Always 204. */
+  router.post('/logout', requireCsrfHeader, async (req, res) => {
+    await session.logout(readCookie(req, config.refreshCookieName));
+    clearRefreshCookie(res);
+    res.status(204).end();
   });
 
   return router;

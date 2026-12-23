@@ -6,10 +6,13 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test test/",
+    "test": "node scripts/test.js",
+    "test:unit": "node scripts/test.js --unit",
     "snapshot": "node scripts/snapshot.js",
     "db:local": "node scripts/local-db.js",
-    "db:check": "node scripts/db-check.js"
+    "db:check": "node scripts/db-check.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "tenant:create": "node scripts/create-tenant.js"
   },
   "license": "ISC",
   "dependencies": {

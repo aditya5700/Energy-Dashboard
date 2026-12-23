@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { hashPassword, verifyPassword } = require('../src/services/passwords');
+const { hashPassword, verifyPassword } = require('../../src/services/passwords');
 
 test('a password verifies against its own hash only', async () => {
   const hash = await hashPassword('correct horse');

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { toEnergyDay, summarize, aggregateMonthly, findAlerts } = require('../src/services/energyModel');
-const { resolveRange } = require('../src/lib/range');
+const { toEnergyDay, summarize, aggregateMonthly, findAlerts } = require('../../src/services/energyModel');
+const { resolveRange } = require('../../src/lib/range');
 
 const site = { id: 't', kwp: 10, baseLoadKwh: 20, coolingKwhPerDegC: 1 };
 

@@ -3,15 +3,15 @@ const config = require('../config');
 
 const PROBE_TTL_MS = 30 * 1000;
 
-/** Health endpoints. Public (no login) so monitors and the login screen can use them. */
-module.exports = function healthRouter(provider, users) {
+/** Health endpoints. Public (no login) so monitors and the login screen can use them. `ping` checks the database. */
+module.exports = function healthRouter(provider, ping) {
   const router = express.Router();
   let probe = null; // { at, weather, database }: remembered for 30 s so UI polling does not hammer Open-Meteo
 
   /** Checks the weather service and the database in parallel, reusing a result younger than 30 seconds. */
   async function probes() {
     if (!probe || Date.now() - probe.at > PROBE_TTL_MS) {
-      const [weather, database] = await Promise.all([provider.ping(), users.ping()]);
+      const [weather, database] = await Promise.all([provider.ping(), ping()]);
       probe = { at: Date.now(), weather, database };
     }
     return probe;
