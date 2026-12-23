@@ -4,7 +4,7 @@
 module.exports = [
   {
     id: 'site-1', name: 'Residential rooftop', city: 'Mumbai',
-    latitude: 19.076, longitude: 72.8777, kwp: 5, baseLoadKwh: 14, coolingKwhPerDegC: 0.9, alertThresholdKwh: 21,
+    latitude: 19.076, longitude: 72.8777, kwp: 7, baseLoadKwh: 14, coolingKwhPerDegC: 0.9, alertThresholdKwh: 21,
   },
   {
     id: 'site-2', name: 'Small commercial unit', city: 'Pune',
@@ -12,6 +12,6 @@ module.exports = [
   },
   {
     id: 'site-3', name: 'Agricultural pumping site', city: 'Jaipur',
-    latitude: 26.9124, longitude: 75.7873, kwp: 10, baseLoadKwh: 30, coolingKwhPerDegC: 1.1, alertThresholdKwh: 39,
+    latitude: 26.9124, longitude: 75.7873, kwp: 12, baseLoadKwh: 30, coolingKwhPerDegC: 1.1, alertThresholdKwh: 39,
   },
 ];

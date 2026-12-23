@@ -1,0 +1,149 @@
+<section class="controls card" aria-label="Filters">
+  <div class="control">
+    <label for="site">Site</label>
+    <select id="site" class="field" [(ngModel)]="siteId" (ngModelChange)="onSiteChange()">
+      @for (s of sites(); track s.id) {
+        <option [value]="s.id">{{ s.name }} · {{ s.city }} ({{ s.kwp }} kWp)</option>
+      }
+    </select>
+  </div>
+
+  <div class="control">
+    <label for="period">View</label>
+    <select id="period" class="field" [(ngModel)]="period" (ngModelChange)="load()">
+      <option value="week">Last 7 days</option>
+      <option value="month">Month</option>
+      <option value="year">Year</option>
+    </select>
+  </div>
+
+  @if (period === 'month') {
+    <div class="control">
+      <label for="month">Month</label>
+      <input id="month" class="field" type="month" [max]="currentMonth" [(ngModel)]="month" (ngModelChange)="month && load()" />
+    </div>
+  }
+  @if (period === 'year') {
+    <div class="control">
+      <label for="year">Year</label>
+      <select id="year" class="field" [(ngModel)]="year" (ngModelChange)="load()">
+        @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
+      </select>
+    </div>
+  }
+</section>
+
+@if (error()) {
+  <div class="banner error" role="alert">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn secondary" (click)="load()">Retry</button>
+  </div>
+}
+
+@if (energy(); as e) {
+  <div class="status" aria-live="polite">
+    <span class="chip" [class]="e.meta.source">{{ sourceLabel() }}</span>
+    @if (e.range.available) {
+      <span class="muted">
+        Showing {{ e.range.available.start | date: 'd MMM y' }} – {{ e.range.available.end | date: 'd MMM y' }}
+        ({{ e.summary.days }} days)
+      </span>
+    }
+    @if (loading()) { <span class="muted">Updating…</span> }
+  </div>
+
+  @if (partialRange()) {
+    <p class="notice">
+      This period is still in progress. Today's weather is not complete yet, so data runs through
+      {{ e.range.available?.end | date: 'd MMM' }}.
+    </p>
+  }
+
+  <section class="tiles" aria-label="Averages per day">
+    <article class="card tile consumption">
+      <h2>Average consumption</h2>
+      <p class="value">{{ e.summary.average.consumptionKwh | number: '1.1-2' }}<small> kWh/day</small></p>
+      <p class="sub">{{ e.summary.total.consumptionKwh | number: '1.0-0' }} kWh total</p>
+    </article>
+    <article class="card tile generation">
+      <h2>Average generation</h2>
+      <p class="value">{{ e.summary.average.generationKwh | number: '1.1-2' }}<small> kWh/day</small></p>
+      <p class="sub">{{ e.summary.total.generationKwh | number: '1.0-0' }} kWh total</p>
+    </article>
+    <article class="card tile export">
+      <h2>Average export to grid</h2>
+      <p class="value">{{ e.summary.average.exportKwh | number: '1.1-2' }}<small> kWh/day</small></p>
+      <p class="sub">{{ e.summary.total.exportKwh | number: '1.0-0' }} kWh total</p>
+    </article>
+    <article class="card tile">
+      <h2>Self-consumption</h2>
+      <p class="value">{{ e.summary.selfConsumptionPct | number: '1.0-1' }}<small>%</small></p>
+      <p class="sub">of generation used on site</p>
+    </article>
+  </section>
+
+  <section class="card chart-card">
+    <h2>Energy trend <small>{{ e.granularity === 'month' ? 'kWh per month' : 'kWh per day' }}</small></h2>
+    <app-energy-chart [series]="e.series" [granularity]="e.granularity" />
+  </section>
+
+  <div class="two-col">
+    <section class="card">
+      <h2>Daily minimum and maximum</h2>
+      <table>
+        <thead><tr><th></th><th>Minimum</th><th>Maximum</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">Consumption</th>
+            <td>{{ e.summary.daily.consumptionMin?.value | number: '1.1-2' }} kWh <small>{{ e.summary.daily.consumptionMin?.date | date: 'd MMM' }}</small></td>
+            <td>{{ e.summary.daily.consumptionMax?.value | number: '1.1-2' }} kWh <small>{{ e.summary.daily.consumptionMax?.date | date: 'd MMM' }}</small></td>
+          </tr>
+          <tr>
+            <th scope="row">Generation</th>
+            <td>{{ e.summary.daily.generationMin?.value | number: '1.1-2' }} kWh <small>{{ e.summary.daily.generationMin?.date | date: 'd MMM' }}</small></td>
+            <td>{{ e.summary.daily.generationMax?.value | number: '1.1-2' }} kWh <small>{{ e.summary.daily.generationMax?.date | date: 'd MMM' }}</small></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>High consumption alerts</h2>
+      <form class="alert-form" (ngSubmit)="refreshAlerts()">
+        <label for="threshold">Threshold (kWh per day)</label>
+        <input id="threshold" name="threshold" class="field" type="number" min="1" step="1" [(ngModel)]="threshold" />
+        <button class="btn" type="submit" [disabled]="alertsLoading()">
+          {{ alertsLoading() ? 'Checking…' : 'Refresh alerts' }}
+        </button>
+      </form>
+
+      @if (alertsError()) { <p class="error-text" role="alert">{{ alertsError() }}</p> }
+
+      @if (alerts(); as a) {
+        <p class="sub" aria-live="polite">
+          {{ a.count }} of {{ a.daysChecked }} days above {{ a.thresholdKwh }} kWh
+        </p>
+        @if (a.count === 0) {
+          <p class="empty">No days exceeded the threshold in this period.</p>
+        } @else {
+          <ul class="alert-list">
+            @for (item of a.alerts.slice(0, 8); track item.date) {
+              <li [class]="item.severity">
+                <span>{{ item.date | date: 'EEE d MMM' }}</span>
+                <strong>{{ item.consumptionKwh | number: '1.1-1' }} kWh</strong>
+                <span class="tag">{{ item.severity }} · +{{ item.excessKwh | number: '1.1-1' }}</span>
+              </li>
+            }
+          </ul>
+          @if (a.count > 8) { <p class="sub">Showing the 8 most recent of {{ a.count }}.</p> }
+        }
+      }
+    </section>
+  </div>
+
+  <p class="footnote">
+    {{ e.meta.note }} Export is the daily surplus: generation minus consumption, never below zero.
+  </p>
+} @else if (loading()) {
+  <p class="muted" aria-live="polite">Loading data…</p>
+}

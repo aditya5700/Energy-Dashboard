@@ -1,0 +1,72 @@
+import { Component, inject, OnInit } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth.service';
+import { HealthService } from '../core/health.service';
+import { HealthIndicatorComponent } from '../shared/health-indicator.component';
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, HealthIndicatorComponent],
+  template: `
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">⚡</span>
+        <div>
+          <strong>Energy Dashboard</strong>
+          <small>Solar monitoring</small>
+        </div>
+      </div>
+      <nav aria-label="Main">
+        <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+        <button type="button" class="logout" (click)="auth.logout()">Log out</button>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div>
+          <h1>Welcome, {{ auth.username() }}</h1>
+          <p>Monitor generation, consumption and grid export per site.</p>
+        </div>
+        <app-health-indicator />
+      </header>
+      <main><router-outlet /></main>
+    </div>
+  `,
+  styles: `
+    :host { display: grid; grid-template-columns: 230px 1fr; min-height: 100vh; }
+    .sidebar { background: #101828; color: #fff; padding: 22px 16px; display: flex; flex-direction: column; gap: 28px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand small { display: block; color: #98a2b3; font-size: 12px; }
+    .logo { background: #f5b301; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
+    nav { display: flex; flex-direction: column; gap: 4px; }
+    nav a, .logout {
+      color: #d0d5dd; text-decoration: none; padding: 9px 12px; border-radius: 8px;
+      background: none; border: 0; text-align: left; font-size: 15px;
+    }
+    nav a:hover, .logout:hover { background: #1d2939; color: #fff; }
+    nav a.active { background: #1d2939; color: #fff; font-weight: 600; }
+    .main { min-width: 0; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+      padding: 22px 28px 6px;
+    }
+    h1 { font-size: 22px; }
+    .topbar p { color: var(--muted); margin-top: 2px; }
+    main { padding: 14px 28px 40px; }
+    @media (max-width: 800px) {
+      :host { grid-template-columns: 1fr; }
+      .sidebar { flex-direction: row; align-items: center; padding: 12px 16px; gap: 16px; }
+      nav { flex-direction: row; }
+      .topbar, main { padding-left: 16px; padding-right: 16px; }
+    }
+  `,
+})
+export class ShellComponent implements OnInit {
+  protected readonly auth = inject(AuthService);
+  private readonly health = inject(HealthService);
+
+  ngOnInit(): void {
+    this.health.start();
+  }
+}
