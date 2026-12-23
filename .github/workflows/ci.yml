@@ -88,7 +88,14 @@ jobs:
           curl -fsS -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/alerts/run | jq -e '.failed == 0'
           curl -fsS -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/alerts/events | jq -e '.unreadCount >= 1'
       - name: Worker started and ran a check
-        run: docker compose logs worker | grep -q "alert check finished"
+        # Logs go to a file first: with "grep -q" in a pipe, grep exits early and the pipe fails with SIGPIPE (exit 141).
+        run: |
+          for i in $(seq 1 30); do
+            docker compose logs worker > worker.log 2>&1
+            if grep -q "alert check finished" worker.log; then cat worker.log; exit 0; fi
+            sleep 2
+          done
+          echo "worker never finished a check"; cat worker.log; exit 1
       - name: Show container logs if anything failed
         if: failure()
         run: docker compose logs
