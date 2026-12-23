@@ -36,13 +36,13 @@ function runTests(paths, env) {
 (async () => {
   const unitOnly = process.argv.includes('--unit');
   const env = { LOG_LEVEL: 'silent', REFRESH_REUSE_GRACE_MS: '300', NODE_ENV: 'test' };
-  if (unitOnly) return process.exit(await runTests(['test/unit'], env));
+  if (unitOnly) return process.exit(await runTests(['test/unit/*.test.js'], env));
 
   const external = process.env.TEST_ADMIN_URL;
   const embedded = external ? null : await startEmbedded();
   let code = 1;
   try {
-    code = await runTests(['test/unit', 'test/integration'], { ...env, TEST_ADMIN_URL: external || embedded.url });
+    code = await runTests(['test/unit/*.test.js', 'test/integration/*.test.js'], { ...env, TEST_ADMIN_URL: external || embedded.url });
   } finally {
     if (embedded) await embedded.stop();
   }
